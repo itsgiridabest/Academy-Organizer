@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   BookOpen, CheckSquare, BrainCircuit, LayoutDashboard,
-  Library, FileText, History, Zap,
+  Library, FileText, History, Timer, Zap,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -10,20 +10,28 @@ interface LayoutProps {
   children: ReactNode;
 }
 
-const NAV_ITEMS = [
-  { href: "/", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/subjects", label: "Subjects", icon: Library },
-  { href: "/assignments", label: "Assignments", icon: CheckSquare },
-  { href: "/notes", label: "Notes", icon: FileText },
-  { href: "/flashcards", label: "Flashcards", icon: BookOpen },
-  { href: "/ai-tutor", label: "AI Tutor", icon: BrainCircuit },
-  { href: "/study-sessions", label: "Study Log", icon: History },
-];
-
 const NAV_SECTIONS = [
-  { label: "Overview", items: [NAV_ITEMS[0]] },
-  { label: "Academics", items: [NAV_ITEMS[1], NAV_ITEMS[2], NAV_ITEMS[3], NAV_ITEMS[4]] },
-  { label: "Tools", items: [NAV_ITEMS[5], NAV_ITEMS[6]] },
+  {
+    label: "Overview",
+    items: [{ href: "/", label: "Dashboard", icon: LayoutDashboard }],
+  },
+  {
+    label: "Academics",
+    items: [
+      { href: "/subjects", label: "Subjects", icon: Library },
+      { href: "/assignments", label: "Assignments", icon: CheckSquare },
+      { href: "/notes", label: "Notes", icon: FileText },
+      { href: "/flashcards", label: "Flashcards", icon: BookOpen },
+    ],
+  },
+  {
+    label: "Focus",
+    items: [
+      { href: "/pomodoro", label: "Pomodoro", icon: Timer },
+      { href: "/ai-tutor", label: "AI Tutor", icon: BrainCircuit },
+      { href: "/study-sessions", label: "Study Log", icon: History },
+    ],
+  },
 ];
 
 export function Layout({ children }: LayoutProps) {
@@ -35,7 +43,6 @@ export function Layout({ children }: LayoutProps) {
   return (
     <div className="flex min-h-[100dvh] w-full bg-background dark">
       <aside className="w-60 border-r border-sidebar-border bg-sidebar flex flex-col flex-shrink-0 relative overflow-hidden">
-        {/* Subtle dot grid on sidebar */}
         <div className="absolute inset-0 dot-grid opacity-40 pointer-events-none" />
 
         {/* Logo */}
@@ -48,8 +55,8 @@ export function Layout({ children }: LayoutProps) {
               </div>
             </div>
             <div>
-              <h1 className="font-bold text-sm tracking-tight leading-none text-foreground">Mass Academy</h1>
-              <p className="text-[10px] text-primary/70 font-mono mt-0.5 tracking-widest uppercase">Study Hub</p>
+              <h1 className="font-bold text-sm tracking-tight leading-none text-foreground">StudyForGiri</h1>
+              <p className="text-[10px] text-primary/70 font-mono mt-0.5 tracking-widest uppercase">Mass Academy</p>
             </div>
           </div>
         </div>
@@ -78,7 +85,7 @@ export function Layout({ children }: LayoutProps) {
                       {active && (
                         <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full" />
                       )}
-                      <item.icon className={cn("w-4 h-4 flex-shrink-0 transition-colors", active ? "text-primary" : "")} />
+                      <item.icon className={cn("w-4 h-4 flex-shrink-0", active ? "text-primary" : "")} />
                       <span>{item.label}</span>
                       {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary/60" />}
                     </Link>
@@ -99,12 +106,10 @@ export function Layout({ children }: LayoutProps) {
       </aside>
 
       <main className="flex-1 flex flex-col overflow-hidden relative">
-        {/* Radial gradient background */}
         <div className="absolute inset-0 pointer-events-none">
           <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/4 rounded-full blur-3xl" />
           <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-violet-500/3 rounded-full blur-3xl" />
         </div>
-
         <div className="flex-1 overflow-auto relative z-10 p-8">
           <div className="max-w-6xl mx-auto page-enter">
             {children}

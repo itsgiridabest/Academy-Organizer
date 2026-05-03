@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout";
+import { QuickCapture } from "@/components/quick-capture";
 import NotFound from "@/pages/not-found";
 
 import Dashboard from "@/pages/dashboard";
@@ -12,6 +13,7 @@ import Notes from "@/pages/notes";
 import Flashcards from "@/pages/flashcards";
 import AITutor from "@/pages/ai-tutor";
 import StudySessions from "@/pages/study-sessions";
+import Pomodoro from "@/pages/pomodoro";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -33,8 +35,10 @@ function Router() {
         <Route path="/flashcards" component={Flashcards} />
         <Route path="/ai-tutor" component={AITutor} />
         <Route path="/study-sessions" component={StudySessions} />
+        <Route path="/pomodoro" component={Pomodoro} />
         <Route component={NotFound} />
       </Switch>
+      <QuickCapture />
     </Layout>
   );
 }

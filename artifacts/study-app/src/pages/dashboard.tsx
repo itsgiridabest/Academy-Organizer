@@ -2,42 +2,90 @@ import {
   useGetDashboardSummary,
   useGetStudyStats,
   useGetUpcomingAssignments,
+  useListStudySessions,
   getGetDashboardSummaryQueryKey,
   getGetUpcomingAssignmentsQueryKey,
   getGetStudyStatsQueryKey,
+  getListStudySessionsQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertTriangle, BookOpen, CheckSquare, Clock, BrainCircuit, TrendingUp, Flame } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckSquare, Clock, BrainCircuit, TrendingUp, Flame, Timer, Zap } from "lucide-react";
 import { Link } from "wouter";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from "recharts";
-import { format, parseISO, isPast } from "date-fns";
+import { format, parseISO, isPast, startOfDay, subDays, isSameDay } from "date-fns";
 import { cn } from "@/lib/utils";
+import { useMemo } from "react";
+
+const QUOTES = [
+  { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
+  { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+  { text: "Don't watch the clock; do what it does. Keep going.", author: "Sam Levenson" },
+  { text: "Success is the sum of small efforts repeated day in and day out.", author: "Robert Collier" },
+  { text: "The expert in anything was once a beginner.", author: "Helen Hayes" },
+  { text: "Push yourself, because no one else is going to do it for you.", author: "Unknown" },
+  { text: "Dream big and dare to fail.", author: "Norman Vaughan" },
+  { text: "Little by little, one travels far.", author: "J.R.R. Tolkien" },
+  { text: "Study hard what interests you the most in the most undisciplined, irreverent and original manner possible.", author: "Richard Feynman" },
+  { text: "Education is the most powerful weapon which you can use to change the world.", author: "Nelson Mandela" },
+  { text: "Do something today that your future self will thank you for.", author: "Sean Patrick Flanery" },
+  { text: "The beautiful thing about learning is that nobody can take it away from you.", author: "B.B. King" },
+];
+
+function todayQuote() {
+  const day = new Date().getDate() + new Date().getMonth() * 31;
+  return QUOTES[day % QUOTES.length];
+}
+
+function useStreak(sessions: Array<{ createdAt: string }> | undefined) {
+  return useMemo(() => {
+    if (!sessions || sessions.length === 0) return 0;
+    const uniqueDays = new Set(
+      sessions.map((s) => startOfDay(parseISO(s.createdAt)).toISOString())
+    );
+    const sortedDays = Array.from(uniqueDays)
+      .map((d) => new Date(d))
+      .sort((a, b) => b.getTime() - a.getTime());
+
+    const today = startOfDay(new Date());
+    const yesterday = subDays(today, 1);
+
+    if (!isSameDay(sortedDays[0], today) && !isSameDay(sortedDays[0], yesterday)) {
+      return 0;
+    }
+
+    let streak = 1;
+    for (let i = 1; i < sortedDays.length; i++) {
+      const expected = subDays(sortedDays[i - 1], 1);
+      if (isSameDay(sortedDays[i], expected)) {
+        streak++;
+      } else {
+        break;
+      }
+    }
+    return streak;
+  }, [sessions]);
+}
 
 function StatCard({
-  title,
-  value,
-  sub,
-  icon: Icon,
-  variant = "default",
+  title, value, sub, icon: Icon, variant = "default",
 }: {
-  title: string;
-  value: string | number;
-  sub: string;
-  icon: React.ElementType;
-  variant?: "default" | "danger" | "success" | "primary";
+  title: string; value: string | number; sub: string;
+  icon: React.ElementType; variant?: "default" | "danger" | "success" | "primary" | "fire";
 }) {
   const styles = {
     default: "bg-card border-border",
     danger: "bg-destructive/10 border-destructive/30",
     success: "bg-green-500/8 border-green-500/20",
     primary: "bg-primary/8 border-primary/20",
+    fire: "bg-orange-500/8 border-orange-500/20",
   };
   const iconStyles = {
     default: "text-muted-foreground bg-muted",
     danger: "text-destructive bg-destructive/15",
     success: "text-green-400 bg-green-500/15",
     primary: "text-primary bg-primary/15",
+    fire: "text-orange-400 bg-orange-500/15",
   };
   return (
     <Card className={cn("relative overflow-hidden card-hover", styles[variant])}>
@@ -79,6 +127,12 @@ export default function Dashboard() {
   const { data: stats, isLoading: isLoadingStats } = useGetStudyStats({
     query: { queryKey: getGetStudyStatsQueryKey() },
   });
+  const { data: sessions } = useListStudySessions({
+    query: { queryKey: getListStudySessionsQueryKey() },
+  });
+
+  const streak = useStreak(sessions);
+  const quote = todayQuote();
 
   const hours = summary ? Math.floor(summary.weeklyStudyMinutes / 60) : 0;
   const mins = summary ? summary.weeklyStudyMinutes % 60 : 0;
@@ -95,21 +149,40 @@ export default function Dashboard() {
           <h2 className="text-4xl font-bold tracking-tight">Dashboard</h2>
           <p className="text-muted-foreground mt-1">Your command center for Mass Academy.</p>
         </div>
-        {summary && summary.overdueCount > 0 && (
-          <div className="flex items-center gap-2 bg-destructive/10 border border-destructive/30 rounded-lg px-4 py-2.5 text-sm">
-            <Flame className="h-4 w-4 text-destructive animate-pulse" />
-            <span className="text-destructive font-medium">{summary.overdueCount} overdue assignment{summary.overdueCount !== 1 ? "s" : ""}</span>
-          </div>
-        )}
+        <div className="flex items-center gap-3">
+          {streak > 0 && (
+            <div className="flex items-center gap-2 bg-orange-500/10 border border-orange-500/20 rounded-xl px-4 py-2.5">
+              <span className="text-xl">🔥</span>
+              <div>
+                <p className="text-sm font-bold text-orange-400 leading-none">{streak} day streak</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">Keep it going!</p>
+              </div>
+            </div>
+          )}
+          {summary && summary.overdueCount > 0 && (
+            <div className="flex items-center gap-2 bg-destructive/10 border border-destructive/30 rounded-xl px-4 py-2.5 text-sm">
+              <Flame className="h-4 w-4 text-destructive animate-pulse" />
+              <span className="text-destructive font-medium">{summary.overdueCount} overdue</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Motivational quote */}
+      <div className="relative overflow-hidden rounded-xl border border-primary/10 bg-primary/4 px-6 py-4">
+        <div className="absolute -top-4 -left-2 text-7xl text-primary/10 font-serif leading-none select-none pointer-events-none">"</div>
+        <p className="relative text-sm italic text-foreground/80 leading-relaxed pl-4">{quote.text}</p>
+        <p className="relative text-xs text-muted-foreground mt-1.5 pl-4">— {quote.author}</p>
+        <Zap className="absolute right-5 top-1/2 -translate-y-1/2 w-5 h-5 text-primary/20" />
       </div>
 
       {/* Stat Cards */}
       {isLoadingSummary ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-xl" />)}
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-xl" />)}
         </div>
       ) : summary ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
           <StatCard
             title="Pending"
             value={summary.pendingAssignments}
@@ -120,7 +193,7 @@ export default function Dashboard() {
           <StatCard
             title="Overdue"
             value={summary.overdueCount}
-            sub={summary.overdueCount > 0 ? "Need immediate attention" : "All on track"}
+            sub={summary.overdueCount > 0 ? "Needs attention" : "All on track"}
             icon={AlertTriangle}
             variant={summary.overdueCount > 0 ? "danger" : "success"}
           />
@@ -132,7 +205,14 @@ export default function Dashboard() {
             variant="default"
           />
           <StatCard
-            title="Knowledge Base"
+            title="Streak"
+            value={streak > 0 ? `${streak}d` : "—"}
+            sub={streak > 0 ? "Days in a row" : "Start today!"}
+            icon={Flame}
+            variant={streak >= 3 ? "fire" : "default"}
+          />
+          <StatCard
+            title="Knowledge"
             value={summary.totalNotes + summary.totalFlashcards}
             sub={`${summary.totalNotes} notes · ${summary.totalFlashcards} cards`}
             icon={BrainCircuit}
@@ -141,7 +221,7 @@ export default function Dashboard() {
         </div>
       ) : null}
 
-      {/* Charts Row */}
+      {/* Charts + Upcoming */}
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
         <Card className="col-span-4">
           <CardHeader className="pb-2">
@@ -160,22 +240,8 @@ export default function Dashboard() {
               <div className="h-[260px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={stats.filter(s => s.totalMinutes > 0)} barCategoryGap="30%">
-                    <XAxis
-                      dataKey="subjectName"
-                      stroke="hsl(215 16% 40%)"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
-                      dy={8}
-                    />
-                    <YAxis
-                      stroke="hsl(215 16% 40%)"
-                      fontSize={11}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(v) => `${v}m`}
-                      width={36}
-                    />
+                    <XAxis dataKey="subjectName" stroke="hsl(215 16% 40%)" fontSize={11} tickLine={false} axisLine={false} dy={8} />
+                    <YAxis stroke="hsl(215 16% 40%)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}m`} width={36} />
                     <RechartsTooltip content={<CustomTooltip />} cursor={{ fill: "hsl(220 28% 18% / 0.5)", radius: 6 }} />
                     <Bar dataKey="totalMinutes" radius={[6, 6, 0, 0]}>
                       {stats.filter(s => s.totalMinutes > 0).map((entry, index) => (
@@ -189,9 +255,7 @@ export default function Dashboard() {
               <div className="h-[260px] flex flex-col items-center justify-center text-center p-8 text-muted-foreground border-2 border-dashed border-border/50 rounded-xl">
                 <Clock className="h-10 w-10 mb-3 opacity-20" />
                 <p className="font-medium">No sessions logged yet</p>
-                <Link href="/study-sessions" className="text-primary hover:underline mt-1 text-sm">
-                  Log a study session
-                </Link>
+                <Link href="/pomodoro" className="text-primary hover:underline mt-1 text-sm">Start a Pomodoro session</Link>
               </div>
             )}
           </CardContent>
@@ -212,15 +276,9 @@ export default function Dashboard() {
                 {upcoming.slice(0, 6).map((a) => {
                   const isOverdue = a.dueDate && isPast(parseISO(a.dueDate)) && a.status !== "completed";
                   return (
-                    <div
-                      key={a.id}
-                      className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-muted/50 transition-colors group"
-                    >
+                    <div key={a.id} className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-muted/50 transition-colors">
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className="w-2 h-2 rounded-full flex-shrink-0"
-                          style={{ backgroundColor: a.subject?.color || "#6366f1" }}
-                        />
+                        <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: a.subject?.color || "#6366f1" }} />
                         <div className="min-w-0">
                           <p className="text-sm font-medium truncate leading-tight">{a.title}</p>
                           <p className="text-xs text-muted-foreground">{a.subject?.name}</p>
@@ -228,19 +286,14 @@ export default function Dashboard() {
                       </div>
                       <div className={cn(
                         "text-xs font-mono px-2 py-1 rounded-md flex-shrink-0 ml-2",
-                        isOverdue
-                          ? "bg-destructive/15 text-destructive"
-                          : "bg-muted text-muted-foreground"
+                        isOverdue ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground"
                       )}>
                         {a.dueDate ? format(parseISO(a.dueDate), "MMM d") : "—"}
                       </div>
                     </div>
                   );
                 })}
-                <Link
-                  href="/assignments"
-                  className="block text-center text-xs text-primary hover:underline pt-3 border-t border-border/50 mt-2"
-                >
+                <Link href="/assignments" className="block text-center text-xs text-primary hover:underline pt-3 border-t border-border/50 mt-2">
                   View all assignments
                 </Link>
               </div>
@@ -248,9 +301,7 @@ export default function Dashboard() {
               <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-muted-foreground border-2 border-dashed border-border/50 rounded-xl">
                 <CheckSquare className="h-8 w-8 mb-3 opacity-20" />
                 <p className="font-medium text-sm">All clear!</p>
-                <Link href="/assignments" className="text-primary hover:underline mt-1 text-xs">
-                  Add an assignment
-                </Link>
+                <Link href="/assignments" className="text-primary hover:underline mt-1 text-xs">Add an assignment</Link>
               </div>
             )}
           </CardContent>
@@ -260,10 +311,10 @@ export default function Dashboard() {
       {/* Quick links */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {[
+          { href: "/pomodoro", label: "Start a Pomodoro", icon: "⏱", sub: "Focus timer" },
+          { href: "/flashcards", label: "Study flashcards", icon: "🃏", sub: `${summary?.totalFlashcards ?? 0} cards ready` },
+          { href: "/ai-tutor", label: "Ask AI Tutor", icon: "🤖", sub: "Always ready" },
           { href: "/notes", label: "Write a note", icon: "📝", sub: `${summary?.totalNotes ?? 0} notes` },
-          { href: "/flashcards", label: "Study flashcards", icon: "🃏", sub: `${summary?.totalFlashcards ?? 0} cards` },
-          { href: "/ai-tutor", label: "Ask the AI Tutor", icon: "🤖", sub: "Always ready" },
-          { href: "/study-sessions", label: "Log study time", icon: "⏱", sub: studyLabel + " this week" },
         ].map((item) => (
           <Link key={item.href} href={item.href}>
             <div className="rounded-xl border border-border bg-card hover:bg-muted/60 hover:border-primary/20 transition-all p-4 cursor-pointer card-hover group">
