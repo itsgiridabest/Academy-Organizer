@@ -7,19 +7,23 @@ import {
   useDeleteSubject,
   getListSubjectsQueryKey,
 } from "@workspace/api-client-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Library } from "lucide-react";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Plus, Pencil, Trash2, Library, GraduationCap, Clock4 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const COLORS = [
-  "#6366f1", "#f59e0b", "#10b981", "#ec4899", "#8b5cf6",
-  "#ef4444", "#3b82f6", "#f97316", "#14b8a6", "#84cc16",
+  "#6366f1", "#8b5cf6", "#ec4899", "#f59e0b",
+  "#10b981", "#3b82f6", "#f97316", "#ef4444",
+  "#14b8a6", "#84cc16",
 ];
 
 function SubjectForm({
@@ -37,33 +41,37 @@ function SubjectForm({
   const [period, setPeriod] = useState(initial?.period ?? "");
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5 pt-1">
       <div className="space-y-2">
         <Label>Subject Name</Label>
         <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Calculus" />
       </div>
       <div className="space-y-2">
         <Label>Color</Label>
-        <div className="flex gap-2 flex-wrap">
+        <div className="flex gap-2 flex-wrap p-3 rounded-lg bg-muted/50">
           {COLORS.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setColor(c)}
-              className={`w-8 h-8 rounded-full transition-all ${color === c ? "ring-2 ring-offset-2 ring-offset-background ring-white scale-110" : ""}`}
+              className="relative w-8 h-8 rounded-full transition-all duration-150 hover:scale-110"
               style={{ backgroundColor: c }}
-            />
+            >
+              {color === c && (
+                <span className="absolute inset-0 rounded-full ring-2 ring-white ring-offset-2 ring-offset-background" />
+              )}
+            </button>
           ))}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>Teacher</Label>
-          <Input value={teacher} onChange={(e) => setTeacher(e.target.value)} placeholder="e.g. Mr. Smith" />
+          <Input value={teacher} onChange={(e) => setTeacher(e.target.value)} placeholder="Mr. Smith" />
         </div>
         <div className="space-y-2">
           <Label>Period</Label>
-          <Input value={period} onChange={(e) => setPeriod(e.target.value)} placeholder="e.g. Period 1" />
+          <Input value={period} onChange={(e) => setPeriod(e.target.value)} placeholder="Period 1" />
         </div>
       </div>
       <Button
@@ -81,7 +89,9 @@ export default function Subjects() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [addOpen, setAddOpen] = useState(false);
-  const [editSubject, setEditSubject] = useState<null | { id: number; name: string; color: string; teacher?: string | null; period?: string | null }>(null);
+  const [editSubject, setEditSubject] = useState<null | {
+    id: number; name: string; color: string; teacher?: string | null; period?: string | null;
+  }>(null);
 
   const { data: subjects, isLoading } = useListSubjects({ query: { queryKey: getListSubjectsQueryKey() } });
 
@@ -94,7 +104,6 @@ export default function Subjects() {
       },
     },
   });
-
   const { mutate: updateSubject, isPending: isUpdating } = useUpdateSubject({
     mutation: {
       onSuccess: () => {
@@ -104,7 +113,6 @@ export default function Subjects() {
       },
     },
   });
-
   const { mutate: deleteSubject } = useDeleteSubject({
     mutation: {
       onSuccess: () => {
@@ -115,61 +123,78 @@ export default function Subjects() {
   });
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
-      <div className="flex justify-between items-center">
+    <div className="space-y-8">
+      <div className="flex justify-between items-end">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight">Subjects</h2>
-          <p className="text-muted-foreground">Manage your courses and classes.</p>
+          <h2 className="text-4xl font-bold tracking-tight">Subjects</h2>
+          <p className="text-muted-foreground mt-1">Manage your courses and classes.</p>
         </div>
         <Dialog open={addOpen} onOpenChange={setAddOpen}>
           <DialogTrigger asChild>
-            <Button><Plus className="w-4 h-4 mr-2" /> Add Subject</Button>
+            <Button className="gap-2"><Plus className="w-4 h-4" /> Add Subject</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader><DialogTitle>Add Subject</DialogTitle></DialogHeader>
-            <SubjectForm
-              onSubmit={(data) => createSubject({ data })}
-              isPending={isCreating}
-            />
+            <SubjectForm onSubmit={(data) => createSubject({ data })} isPending={isCreating} />
           </DialogContent>
         </Dialog>
       </div>
 
       {isLoading ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32 rounded-xl" />)}
+          {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-2xl" />)}
         </div>
       ) : subjects && subjects.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {subjects.map((subject) => (
-            <Card key={subject.id} className="group relative overflow-hidden border transition-all hover:border-border/80">
-              <div className="absolute top-0 left-0 w-1 h-full" style={{ backgroundColor: subject.color }} />
-              <CardHeader className="pb-3">
+            <Card key={subject.id} className="group relative overflow-hidden card-hover border-border/60 hover:border-border">
+              {/* Color bar top */}
+              <div
+                className="absolute top-0 left-0 right-0 h-1"
+                style={{ backgroundColor: subject.color }}
+              />
+              {/* Subtle glow */}
+              <div
+                className="absolute top-0 left-0 right-0 h-24 opacity-10 pointer-events-none"
+                style={{ background: `linear-gradient(to bottom, ${subject.color}, transparent)` }}
+              />
+
+              <CardHeader className="pt-5 pb-0">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: subject.color }} />
-                    <CardTitle className="text-base">{subject.name}</CardTitle>
+                    <div
+                      className="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
+                      style={{ backgroundColor: subject.color }}
+                    >
+                      {subject.name.charAt(0)}
+                    </div>
+                    <div>
+                      <h3 className="font-semibold leading-tight">{subject.name}</h3>
+                      <div className="flex items-center gap-1 mt-0.5">
+                        <span
+                          className="text-xs px-1.5 py-0.5 rounded font-mono"
+                          style={{ backgroundColor: subject.color + "22", color: subject.color }}
+                        >
+                          {subject.period || "No period"}
+                        </span>
+                      </div>
+                    </div>
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7"
-                      onClick={() => setEditSubject(subject)}
-                    >
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditSubject(subject)}>
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive hover:text-destructive">
+                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive">
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Delete Subject?</AlertDialogTitle>
+                          <AlertDialogTitle>Delete "{subject.name}"?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            This will permanently delete "{subject.name}" and all associated assignments, notes, and flashcards.
+                            All assignments, notes, and flashcards for this subject will also be deleted permanently.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -181,21 +206,35 @@ export default function Subjects() {
                   </div>
                 </div>
               </CardHeader>
-              <CardContent>
-                <div className="space-y-1 text-sm text-muted-foreground">
-                  {subject.teacher && <p>Teacher: {subject.teacher}</p>}
-                  {subject.period && <p>Period: {subject.period}</p>}
-                  {!subject.teacher && !subject.period && <p className="italic">No details added</p>}
-                </div>
+              <CardContent className="pt-4 pb-4">
+                {subject.teacher ? (
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <GraduationCap className="w-3.5 h-3.5" />
+                    <span>{subject.teacher}</span>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground/50 italic">No teacher set</p>
+                )}
               </CardContent>
             </Card>
           ))}
+
+          {/* Add new card */}
+          <button onClick={() => setAddOpen(true)} className="rounded-2xl border-2 border-dashed border-border/50 hover:border-primary/40 hover:bg-primary/3 transition-all flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground group">
+            <div className="w-10 h-10 rounded-xl border-2 border-dashed border-muted-foreground/30 group-hover:border-primary/40 flex items-center justify-center transition-colors">
+              <Plus className="w-5 h-5 group-hover:text-primary transition-colors" />
+            </div>
+            <span className="text-sm font-medium group-hover:text-primary transition-colors">Add subject</span>
+          </button>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-24 text-center border-2 border-dashed rounded-xl text-muted-foreground">
-          <Library className="h-16 w-16 mb-4 opacity-20" />
+        <div className="flex flex-col items-center justify-center py-24 text-center border-2 border-dashed border-border/50 rounded-2xl text-muted-foreground">
+          <Library className="h-16 w-16 mb-4 opacity-15" />
           <h3 className="text-lg font-medium">No subjects yet</h3>
           <p className="mt-1 text-sm">Add your first course to get started.</p>
+          <Button className="mt-4" onClick={() => setAddOpen(true)}>
+            <Plus className="w-4 h-4 mr-2" /> Add Subject
+          </Button>
         </div>
       )}
 
