@@ -3,20 +3,34 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Mass Academy Study Hub API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: subjects
+    description: Subject/course management
+  - name: assignments
+    description: Assignment tracking
+  - name: notes
+    description: Note-taking
+  - name: flashcards
+    description: Flashcard management
+  - name: ai
+    description: AI-powered features
+  - name: study-sessions
+    description: Study session tracking
+  - name: dashboard
+    description: Dashboard summaries
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +38,526 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── Subjects ──────────────────────────────────────────────────────────────
+  /subjects:
+    get:
+      operationId: listSubjects
+      tags: [subjects]
+      summary: List all subjects
+      responses:
+        "200":
+          description: List of subjects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subject"
+    post:
+      operationId: createSubject
+      tags: [subjects]
+      summary: Create a subject
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubjectBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+
+  /subjects/{id}:
+    get:
+      operationId: getSubject
+      tags: [subjects]
+      summary: Get a subject
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+    put:
+      operationId: updateSubject
+      tags: [subjects]
+      summary: Update a subject
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSubjectBody"
+      responses:
+        "200":
+          description: Updated subject
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+    delete:
+      operationId: deleteSubject
+      tags: [subjects]
+      summary: Delete a subject
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── Assignments ────────────────────────────────────────────────────────────
+  /assignments:
+    get:
+      operationId: listAssignments
+      tags: [assignments]
+      summary: List assignments
+      parameters:
+        - name: subjectId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, in_progress, completed]
+      responses:
+        "200":
+          description: List of assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Assignment"
+    post:
+      operationId: createAssignment
+      tags: [assignments]
+      summary: Create an assignment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAssignmentBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+
+  /assignments/{id}:
+    get:
+      operationId: getAssignment
+      tags: [assignments]
+      summary: Get an assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Assignment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+    put:
+      operationId: updateAssignment
+      tags: [assignments]
+      summary: Update an assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAssignmentBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+    delete:
+      operationId: deleteAssignment
+      tags: [assignments]
+      summary: Delete an assignment
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  # ── Notes ──────────────────────────────────────────────────────────────────
+  /notes:
+    get:
+      operationId: listNotes
+      tags: [notes]
+      summary: List notes
+      parameters:
+        - name: subjectId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of notes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Note"
+    post:
+      operationId: createNote
+      tags: [notes]
+      summary: Create a note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNoteBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+
+  /notes/{id}:
+    get:
+      operationId: getNote
+      tags: [notes]
+      summary: Get a note
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Note
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+    put:
+      operationId: updateNote
+      tags: [notes]
+      summary: Update a note
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateNoteBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Note"
+    delete:
+      operationId: deleteNote
+      tags: [notes]
+      summary: Delete a note
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /notes/{id}/summarize:
+    post:
+      operationId: summarizeNote
+      tags: [notes, ai]
+      summary: AI-summarize a note
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiTextResponse"
+
+  # ── Flashcards ─────────────────────────────────────────────────────────────
+  /flashcards:
+    get:
+      operationId: listFlashcards
+      tags: [flashcards]
+      summary: List flashcards
+      parameters:
+        - name: subjectId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of flashcards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Flashcard"
+    post:
+      operationId: createFlashcard
+      tags: [flashcards]
+      summary: Create a flashcard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFlashcardBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Flashcard"
+
+  /flashcards/{id}:
+    put:
+      operationId: updateFlashcard
+      tags: [flashcards]
+      summary: Update a flashcard
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFlashcardBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Flashcard"
+    delete:
+      operationId: deleteFlashcard
+      tags: [flashcards]
+      summary: Delete a flashcard
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /flashcards/generate:
+    post:
+      operationId: generateFlashcards
+      tags: [flashcards, ai]
+      summary: AI-generate flashcards from note content
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateFlashcardsBody"
+      responses:
+        "200":
+          description: Generated flashcards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Flashcard"
+
+  # ── AI Tutor ───────────────────────────────────────────────────────────────
+  /ai/chat:
+    post:
+      operationId: aiChat
+      tags: [ai]
+      summary: Chat with AI tutor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AiChatBody"
+      responses:
+        "200":
+          description: AI response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AiChatResponse"
+
+  /ai/chat/history:
+    get:
+      operationId: getChatHistory
+      tags: [ai]
+      summary: Get AI chat history
+      responses:
+        "200":
+          description: Chat messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+    delete:
+      operationId: clearChatHistory
+      tags: [ai]
+      summary: Clear AI chat history
+      responses:
+        "204":
+          description: Cleared
+
+  # ── Study Sessions ─────────────────────────────────────────────────────────
+  /study-sessions:
+    get:
+      operationId: listStudySessions
+      tags: [study-sessions]
+      summary: List study sessions
+      parameters:
+        - name: subjectId
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of study sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudySession"
+    post:
+      operationId: createStudySession
+      tags: [study-sessions]
+      summary: Log a study session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudySessionBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudySession"
+
+  # ── Dashboard ──────────────────────────────────────────────────────────────
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard overview
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/upcoming:
+    get:
+      operationId: getUpcomingAssignments
+      tags: [dashboard]
+      summary: Get upcoming assignments (next 7 days)
+      responses:
+        "200":
+          description: Upcoming assignments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Assignment"
+
+  /dashboard/study-stats:
+    get:
+      operationId: getStudyStats
+      tags: [dashboard]
+      summary: Get weekly study time by subject
+      responses:
+        "200":
+          description: Study stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SubjectStudyStat"
+
 components:
   schemas:
     HealthStatus:
@@ -31,6 +565,312 @@ components:
       properties:
         status:
           type: string
-      required:
-        - status
+      required: [status]
 
+    Subject:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        color:
+          type: string
+        teacher:
+          type: string
+        period:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, color, createdAt]
+
+    CreateSubjectBody:
+      type: object
+      properties:
+        name:
+          type: string
+        color:
+          type: string
+        teacher:
+          type: string
+        period:
+          type: string
+      required: [name, color]
+
+    Assignment:
+      type: object
+      properties:
+        id:
+          type: integer
+        subjectId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        priority:
+          type: string
+          enum: [low, medium, high]
+        status:
+          type: string
+          enum: [pending, in_progress, completed]
+        grade:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        subject:
+          $ref: "#/components/schemas/Subject"
+      required: [id, subjectId, title, priority, status, createdAt]
+
+    CreateAssignmentBody:
+      type: object
+      properties:
+        subjectId:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        priority:
+          type: string
+          enum: [low, medium, high]
+        status:
+          type: string
+          enum: [pending, in_progress, completed]
+      required: [subjectId, title, priority, status]
+
+    UpdateAssignmentBody:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        dueDate:
+          type: string
+          format: date-time
+        priority:
+          type: string
+          enum: [low, medium, high]
+        status:
+          type: string
+          enum: [pending, in_progress, completed]
+        grade:
+          type: string
+
+    Note:
+      type: object
+      properties:
+        id:
+          type: integer
+        subjectId:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        summary:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        subject:
+          $ref: "#/components/schemas/Subject"
+      required: [id, subjectId, title, content, createdAt, updatedAt]
+
+    CreateNoteBody:
+      type: object
+      properties:
+        subjectId:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+      required: [subjectId, title, content]
+
+    Flashcard:
+      type: object
+      properties:
+        id:
+          type: integer
+        subjectId:
+          type: integer
+        front:
+          type: string
+        back:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        lastReviewed:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        subject:
+          $ref: "#/components/schemas/Subject"
+      required: [id, subjectId, front, back, difficulty, createdAt]
+
+    CreateFlashcardBody:
+      type: object
+      properties:
+        subjectId:
+          type: integer
+        front:
+          type: string
+        back:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+      required: [subjectId, front, back, difficulty]
+
+    UpdateFlashcardBody:
+      type: object
+      properties:
+        front:
+          type: string
+        back:
+          type: string
+        difficulty:
+          type: string
+          enum: [easy, medium, hard]
+        lastReviewed:
+          type: string
+          format: date-time
+
+    GenerateFlashcardsBody:
+      type: object
+      properties:
+        subjectId:
+          type: integer
+        content:
+          type: string
+        count:
+          type: integer
+          default: 5
+      required: [subjectId, content]
+
+    AiChatBody:
+      type: object
+      properties:
+        message:
+          type: string
+        subjectContext:
+          type: string
+      required: [message]
+
+    AiChatResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+        messageId:
+          type: integer
+      required: [reply]
+
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, role, content, createdAt]
+
+    AiTextResponse:
+      type: object
+      properties:
+        text:
+          type: string
+      required: [text]
+
+    StudySession:
+      type: object
+      properties:
+        id:
+          type: integer
+        subjectId:
+          type: integer
+        durationMinutes:
+          type: integer
+        notes:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        subject:
+          $ref: "#/components/schemas/Subject"
+      required: [id, subjectId, durationMinutes, createdAt]
+
+    CreateStudySessionBody:
+      type: object
+      properties:
+        subjectId:
+          type: integer
+        durationMinutes:
+          type: integer
+        notes:
+          type: string
+      required: [subjectId, durationMinutes]
+
+    DashboardSummary:
+      type: object
+      properties:
+        totalSubjects:
+          type: integer
+        totalAssignments:
+          type: integer
+        pendingAssignments:
+          type: integer
+        completedAssignments:
+          type: integer
+        totalNotes:
+          type: integer
+        totalFlashcards:
+          type: integer
+        weeklyStudyMinutes:
+          type: integer
+        overdueCount:
+          type: integer
+      required:
+        - totalSubjects
+        - totalAssignments
+        - pendingAssignments
+        - completedAssignments
+        - totalNotes
+        - totalFlashcards
+        - weeklyStudyMinutes
+        - overdueCount
+
+    SubjectStudyStat:
+      type: object
+      properties:
+        subjectId:
+          type: integer
+        subjectName:
+          type: string
+        color:
+          type: string
+        totalMinutes:
+          type: integer
+      required: [subjectId, subjectName, color, totalMinutes]
