@@ -476,6 +476,25 @@ paths:
         "204":
           description: Cleared
 
+  /ai/exam-prep:
+    post:
+      operationId: examPrep
+      tags: [ai]
+      summary: AI-powered exam prep quiz (stateless, history sent by client)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExamPrepBody"
+      responses:
+        "200":
+          description: AI exam response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExamPrepResponse"
+
   # ── Study Sessions ─────────────────────────────────────────────────────────
   /study-sessions:
     get:
@@ -796,6 +815,41 @@ components:
           type: string
           format: date-time
       required: [id, role, content, createdAt]
+
+    ExamPrepBody:
+      type: object
+      properties:
+        subjectId:
+          type: integer
+        message:
+          type: string
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+                enum: [user, assistant]
+              content:
+                type: string
+            required: [role, content]
+      required: [subjectId, message]
+
+    ExamPrepResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+        isCorrect:
+          type: boolean
+        feedback:
+          type: string
+        score:
+          type: integer
+        totalAnswered:
+          type: integer
+      required: [reply]
 
     AiTextResponse:
       type: object

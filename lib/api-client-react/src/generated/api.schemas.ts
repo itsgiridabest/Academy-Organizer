@@ -210,6 +210,33 @@ export interface ChatMessage {
   createdAt: string;
 }
 
+export type ExamPrepBodyHistoryItemRole =
+  (typeof ExamPrepBodyHistoryItemRole)[keyof typeof ExamPrepBodyHistoryItemRole];
+
+export const ExamPrepBodyHistoryItemRole = {
+  user: "user",
+  assistant: "assistant",
+} as const;
+
+export type ExamPrepBodyHistoryItem = {
+  role: ExamPrepBodyHistoryItemRole;
+  content: string;
+};
+
+export interface ExamPrepBody {
+  subjectId: number;
+  message: string;
+  history?: ExamPrepBodyHistoryItem[];
+}
+
+export interface ExamPrepResponse {
+  reply: string;
+  isCorrect?: boolean;
+  feedback?: string;
+  score?: number;
+  totalAnswered?: number;
+}
+
 export interface AiTextResponse {
   text: string;
 }

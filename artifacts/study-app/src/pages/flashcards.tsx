@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useListFlashcards,
@@ -7,6 +7,7 @@ import {
   useUpdateFlashcard,
   useDeleteFlashcard,
   useGenerateFlashcards,
+  useExamPrep,
   getListFlashcardsQueryKey,
   getListSubjectsQueryKey,
 } from "@workspace/api-client-react";
@@ -15,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import {
@@ -22,7 +24,10 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Trash2, BookOpen, Sparkles, RotateCcw, ChevronLeft, ChevronRight, Layers } from "lucide-react";
+import {
+  Plus, Trash2, BookOpen, Sparkles, RotateCcw, ChevronLeft,
+  ChevronRight, Layers, GraduationCap, Trophy, Send, CheckCircle2, XCircle, Info,
+} from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
@@ -32,42 +37,52 @@ const DIFFICULTY_CONFIG = {
   hard: { label: "Hard", class: "text-red-400 border-red-500/30 bg-red-500/10" },
 };
 
-function FlipCard({
-  front, back, difficulty, subjectColor, onDifficultyChange, onDelete,
-}: {
+// ─── Flip Card ───────────────────────────────────────────────────────────────
+function FlipCard({ front, back, difficulty, subjectColor, onDifficultyChange, onDelete }: {
   front: string; back: string; difficulty: string; subjectColor?: string;
   onDifficultyChange: (d: string) => void; onDelete: () => void;
 }) {
   const [flipped, setFlipped] = useState(false);
-
   return (
-    <div className="flip-card select-none">
+    <div className="select-none" style={{ minHeight: 220 }}>
+      {/* Card area */}
       <div
-        className={cn("flip-card-inner cursor-pointer", flipped && "flipped")}
+        className="cursor-pointer relative rounded-xl border border-border bg-card overflow-hidden"
+        style={{ height: 160, perspective: "1000px" }}
         onClick={() => setFlipped(!flipped)}
-        style={{ minHeight: "160px" }}
       >
-        {/* Front */}
-        <div className="flip-card-front absolute inset-0 rounded-xl border border-border bg-card flex flex-col items-center justify-center p-5 text-center">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-3">Question</p>
-          <p className="font-medium leading-snug">{front}</p>
-          <p className="text-[10px] text-muted-foreground/40 mt-4">Tap to flip</p>
-        </div>
-        {/* Back */}
         <div
-          className="flip-card-back absolute inset-0 rounded-xl border flex flex-col items-center justify-center p-5 text-center"
-          style={{
-            backgroundColor: subjectColor ? subjectColor + "0f" : "hsl(239 84% 67% / 0.06)",
-            borderColor: subjectColor ? subjectColor + "33" : "hsl(239 84% 67% / 0.2)",
-          }}
+          className="absolute inset-0 transition-transform duration-500"
+          style={{ transformStyle: "preserve-3d", transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)" }}
         >
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-3">Answer</p>
-          <p className="leading-snug">{back}</p>
+          {/* Front */}
+          <div
+            className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center"
+            style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
+          >
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-2">Question</p>
+            <p className="font-medium text-sm leading-snug">{front}</p>
+            <p className="text-[10px] text-muted-foreground/40 mt-3">Tap to flip</p>
+          </div>
+          {/* Back */}
+          <div
+            className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center"
+            style={{
+              backfaceVisibility: "hidden",
+              WebkitBackfaceVisibility: "hidden",
+              transform: "rotateY(180deg)",
+              backgroundColor: subjectColor ? subjectColor + "12" : "hsl(239 84% 67% / 0.07)",
+              borderRadius: "inherit",
+            }}
+          >
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60 mb-2">Answer</p>
+            <p className="text-sm leading-snug">{back}</p>
+          </div>
         </div>
       </div>
 
       {/* Controls */}
-      <div className="flex items-center justify-between mt-2 px-1" style={{ marginTop: "168px" }}>
+      <div className="flex items-center justify-between mt-2 px-0.5">
         <div className="flex gap-1">
           {(["easy", "medium", "hard"] as const).map((d) => (
             <button
@@ -106,47 +121,38 @@ function FlipCard({
   );
 }
 
+// ─── Study Mode ──────────────────────────────────────────────────────────────
 function StudyMode({ cards }: { cards: Array<{ id: number; front: string; back: string; subject?: { color: string } | null }> }) {
   const [index, setIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
-
-  if (cards.length === 0) return null;
+  if (!cards.length) return null;
   const card = cards[index];
   const color = card.subject?.color;
-
-  const go = (dir: -1 | 1) => {
-    setIndex((i) => i + dir);
-    setFlipped(false);
-  };
+  const go = (dir: -1 | 1) => { setIndex((i) => i + dir); setFlipped(false); };
 
   return (
     <div className="flex flex-col items-center gap-8 py-8">
-      {/* Progress bar */}
       <div className="w-full max-w-lg">
         <div className="flex justify-between text-xs text-muted-foreground mb-2">
           <span>Card {index + 1} of {cards.length}</span>
           <span>{Math.round(((index + 1) / cards.length) * 100)}%</span>
         </div>
         <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-          <div
-            className="h-full bg-primary rounded-full transition-all duration-300"
-            style={{ width: `${((index + 1) / cards.length) * 100}%` }}
-          />
+          <div className="h-full bg-primary rounded-full transition-all duration-300" style={{ width: `${((index + 1) / cards.length) * 100}%` }} />
         </div>
       </div>
 
-      {/* Card */}
       <div
-        className="flip-card w-full max-w-lg cursor-pointer select-none"
+        className="w-full max-w-lg cursor-pointer select-none"
         style={{ perspective: "1000px" }}
         onClick={() => setFlipped(!flipped)}
       >
         <div
-          className={cn("flip-card-inner transition-transform duration-500", flipped && "flipped")}
-          style={{ minHeight: "280px", transformStyle: "preserve-3d" }}
+          className="relative transition-transform duration-500"
+          style={{ transformStyle: "preserve-3d", transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)", minHeight: 280 }}
         >
           <div
-            className="flip-card-front absolute inset-0 rounded-2xl border-2 border-border bg-card flex flex-col items-center justify-center p-10 text-center"
+            className="absolute inset-0 rounded-2xl border-2 border-border bg-card flex flex-col items-center justify-center p-10 text-center"
             style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
           >
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/50 mb-4">Question</p>
@@ -154,10 +160,9 @@ function StudyMode({ cards }: { cards: Array<{ id: number; front: string; back: 
             <p className="text-xs text-muted-foreground/40 mt-6">Tap to reveal</p>
           </div>
           <div
-            className="flip-card-back absolute inset-0 rounded-2xl flex flex-col items-center justify-center p-10 text-center border-2"
+            className="absolute inset-0 rounded-2xl flex flex-col items-center justify-center p-10 text-center border-2"
             style={{
-              backfaceVisibility: "hidden",
-              WebkitBackfaceVisibility: "hidden",
+              backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden",
               transform: "rotateY(180deg)",
               backgroundColor: color ? color + "10" : "hsl(239 84% 67% / 0.08)",
               borderColor: color ? color + "40" : "hsl(239 84% 67% / 0.3)",
@@ -169,7 +174,6 @@ function StudyMode({ cards }: { cards: Array<{ id: number; front: string; back: 
         </div>
       </div>
 
-      {/* Navigation */}
       <div className="flex items-center gap-3">
         <Button variant="outline" size="lg" disabled={index === 0} onClick={() => go(-1)} className="gap-2">
           <ChevronLeft className="h-4 w-4" /> Prev
@@ -194,6 +198,246 @@ function StudyMode({ cards }: { cards: Array<{ id: number; front: string; back: 
   );
 }
 
+// ─── Exam Mode ───────────────────────────────────────────────────────────────
+type ExamMessage = {
+  role: "user" | "assistant";
+  content: string;
+  isCorrect?: boolean | null;
+  feedback?: string | null;
+};
+
+function ExamMode({
+  subjects,
+}: {
+  subjects: Array<{ id: number; name: string; color: string }>;
+}) {
+  const [selectedSubject, setSelectedSubject] = useState<string>("");
+  const [started, setStarted] = useState(false);
+  const [messages, setMessages] = useState<ExamMessage[]>([]);
+  const [input, setInput] = useState("");
+  const [score, setScore] = useState({ correct: 0, total: 0 });
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+
+  const { mutate: sendExam, isPending } = useExamPrep({
+    mutation: {
+      onSuccess: (data, variables) => {
+        const userMsg: ExamMessage = { role: "user", content: variables.data.message };
+        const aiMsg: ExamMessage = {
+          role: "assistant",
+          content: data.reply,
+          isCorrect: data.isCorrect ?? null,
+          feedback: data.feedback ?? null,
+        };
+        setMessages((prev) => {
+          const next = [...prev, userMsg, aiMsg];
+          return next;
+        });
+        if (data.isCorrect === true) setScore((s) => ({ correct: s.correct + 1, total: s.total + 1 }));
+        else if (data.isCorrect === false) setScore((s) => ({ ...s, total: s.total + 1 }));
+        setInput("");
+        setTimeout(() => inputRef.current?.focus(), 100);
+      },
+    },
+  });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, isPending]);
+
+  const startExam = () => {
+    if (!selectedSubject) return;
+    setStarted(true);
+    setMessages([]);
+    setScore({ correct: 0, total: 0 });
+    sendExam({
+      data: { subjectId: Number(selectedSubject), message: "Start the quiz. Ask me the first question.", history: [] },
+    });
+  };
+
+  const handleSend = () => {
+    if (!input.trim() || isPending || !selectedSubject) return;
+    const history = messages.map((m) => ({ role: m.role, content: m.content }));
+    sendExam({ data: { subjectId: Number(selectedSubject), message: input.trim(), history } });
+  };
+
+  const reset = () => {
+    setStarted(false);
+    setMessages([]);
+    setScore({ correct: 0, total: 0 });
+    setInput("");
+  };
+
+  const pct = score.total > 0 ? Math.round((score.correct / score.total) * 100) : null;
+  const selectedSubjectObj = subjects.find((s) => String(s.id) === selectedSubject);
+
+  if (!started) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center max-w-md mx-auto gap-6">
+        <div className="relative">
+          <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full" />
+          <div className="relative w-20 h-20 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+            <GraduationCap className="h-10 w-10 text-primary/70" />
+          </div>
+        </div>
+        <div>
+          <h3 className="text-2xl font-bold">AI Exam Prep</h3>
+          <p className="text-muted-foreground mt-2 text-sm leading-relaxed max-w-sm">
+            The AI will quiz you on your flashcards one by one, evaluate your answers, and focus on your weak spots. Pick a subject to begin.
+          </p>
+        </div>
+        <div className="w-full max-w-xs space-y-3">
+          <Select value={selectedSubject} onValueChange={setSelectedSubject}>
+            <SelectTrigger className="h-11">
+              <SelectValue placeholder="Choose a subject to be tested on" />
+            </SelectTrigger>
+            <SelectContent>
+              {subjects.map((s) => (
+                <SelectItem key={s.id} value={String(s.id)}>
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full" style={{ backgroundColor: s.color }} />
+                    {s.name}
+                  </div>
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button className="w-full h-11 gap-2" disabled={!selectedSubject} onClick={startExam}>
+            <GraduationCap className="w-4 h-4" /> Start Exam
+          </Button>
+        </div>
+        <div className="flex gap-4 text-xs text-muted-foreground">
+          {[
+            { icon: "🧠", text: "Adapts to your weaknesses" },
+            { icon: "✓", text: "Instant AI feedback" },
+            { icon: "📊", text: "Live score tracking" },
+          ].map((item) => (
+            <div key={item.text} className="flex flex-col items-center gap-1">
+              <span className="text-base">{item.icon}</span>
+              <span>{item.text}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-4" style={{ height: "calc(100vh - 280px)", minHeight: 400 }}>
+      {/* Header */}
+      <div className="flex items-center justify-between flex-shrink-0">
+        <div className="flex items-center gap-3">
+          {selectedSubjectObj && (
+            <span className="flex items-center gap-2 text-sm font-medium">
+              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: selectedSubjectObj.color }} />
+              {selectedSubjectObj.name} Exam
+            </span>
+          )}
+          {score.total > 0 && (
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 bg-green-500/10 border border-green-500/20 rounded-lg px-2.5 py-1">
+                <CheckCircle2 className="w-3.5 h-3.5 text-green-400" />
+                <span className="text-xs font-mono font-semibold text-green-400">{score.correct}</span>
+              </div>
+              <div className="flex items-center gap-1.5 bg-red-500/10 border border-red-500/20 rounded-lg px-2.5 py-1">
+                <XCircle className="w-3.5 h-3.5 text-red-400" />
+                <span className="text-xs font-mono font-semibold text-red-400">{score.total - score.correct}</span>
+              </div>
+              {pct !== null && (
+                <span className="text-xs font-mono font-bold text-primary">{pct}%</span>
+              )}
+            </div>
+          )}
+        </div>
+        <Button variant="ghost" size="sm" onClick={reset} className="gap-1.5 text-muted-foreground">
+          <RotateCcw className="w-3.5 h-3.5" /> New Session
+        </Button>
+      </div>
+
+      {/* Score bar */}
+      {score.total > 0 && (
+        <div className="h-1.5 bg-muted rounded-full overflow-hidden flex-shrink-0">
+          <div
+            className="h-full bg-green-500 rounded-full transition-all duration-500"
+            style={{ width: `${(score.correct / score.total) * 100}%` }}
+          />
+        </div>
+      )}
+
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto rounded-2xl border border-border/60 bg-card/40 p-4 space-y-4 min-h-0">
+        {messages.map((msg, i) => (
+          <div key={i} className={cn("flex gap-3 animate-in fade-in slide-in-from-bottom-2 duration-300", msg.role === "user" ? "flex-row-reverse" : "flex-row")}>
+            <div className={cn(
+              "w-7 h-7 rounded-xl flex-shrink-0 flex items-center justify-center text-xs font-bold",
+              msg.role === "user" ? "bg-primary text-primary-foreground" : "bg-primary/10 border border-primary/20 text-primary"
+            )}>
+              {msg.role === "user" ? "U" : "AI"}
+            </div>
+            <div className="max-w-[78%] space-y-1">
+              <div className={cn(
+                "rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                msg.role === "user"
+                  ? "bg-primary text-primary-foreground rounded-tr-sm"
+                  : "bg-muted/80 border border-border/40 rounded-tl-sm"
+              )}>
+                <p className="whitespace-pre-wrap">{msg.content}</p>
+              </div>
+              {/* Correctness badge on AI messages */}
+              {msg.role === "assistant" && msg.isCorrect !== null && msg.isCorrect !== undefined && i > 0 && (
+                <div className={cn(
+                  "flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg w-fit",
+                  msg.isCorrect
+                    ? "bg-green-500/10 text-green-400 border border-green-500/20"
+                    : "bg-red-500/10 text-red-400 border border-red-500/20"
+                )}>
+                  {msg.isCorrect
+                    ? <><CheckCircle2 className="w-3 h-3" /> Correct!</>
+                    : <><XCircle className="w-3 h-3" /> Incorrect</>}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+
+        {isPending && (
+          <div className="flex gap-3">
+            <div className="w-7 h-7 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-xs font-bold text-primary flex-shrink-0">AI</div>
+            <div className="bg-muted/80 border border-border/40 rounded-2xl rounded-tl-sm px-4 py-3">
+              <div className="flex gap-1.5 items-center">
+                {[0, 1, 2].map((j) => (
+                  <div key={j} className="w-1.5 h-1.5 bg-primary/40 rounded-full animate-bounce" style={{ animationDelay: `${j * 0.18}s`, animationDuration: "0.8s" }} />
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div ref={messagesEndRef} />
+      </div>
+
+      {/* Input */}
+      <div className="flex gap-2 items-end flex-shrink-0">
+        <Textarea
+          ref={inputRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Type your answer..."
+          rows={1}
+          disabled={isPending}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
+          className="resize-none min-h-[42px] max-h-24 py-2.5 overflow-y-auto"
+          style={{ fieldSizing: "content" } as React.CSSProperties}
+        />
+        <Button size="icon" className="h-10 w-10 flex-shrink-0" disabled={!input.trim() || isPending} onClick={handleSend}>
+          <Send className="h-4 w-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main Page ───────────────────────────────────────────────────────────────
 export default function Flashcards() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -219,46 +463,28 @@ export default function Flashcards() {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getListFlashcardsQueryKey() });
 
   const { mutate: createFlashcard, isPending: isCreating } = useCreateFlashcard({
-    mutation: {
-      onSuccess: () => {
-        invalidate();
-        setAddOpen(false);
-        setNewFront(""); setNewBack(""); setNewSubject(""); setNewDifficulty("medium");
-        toast({ title: "Flashcard added" });
-      },
-    },
+    mutation: { onSuccess: () => { invalidate(); setAddOpen(false); setNewFront(""); setNewBack(""); setNewSubject(""); setNewDifficulty("medium"); toast({ title: "Flashcard added" }); } },
   });
-  const { mutate: updateFlashcard } = useUpdateFlashcard({
-    mutation: { onSuccess: () => invalidate() },
-  });
-  const { mutate: deleteFlashcard } = useDeleteFlashcard({
-    mutation: { onSuccess: () => { invalidate(); toast({ title: "Flashcard deleted" }); } },
-  });
+  const { mutate: updateFlashcard } = useUpdateFlashcard({ mutation: { onSuccess: () => invalidate() } });
+  const { mutate: deleteFlashcard } = useDeleteFlashcard({ mutation: { onSuccess: () => { invalidate(); toast({ title: "Flashcard deleted" }); } } });
   const { mutate: generateFlashcards, isPending: isGenerating } = useGenerateFlashcards({
-    mutation: {
-      onSuccess: (data) => {
-        invalidate();
-        setGenerateOpen(false);
-        setGenContent(""); setGenSubject(""); setGenCount("5");
-        toast({ title: `Generated ${data.length} flashcards` });
-      },
-    },
+    mutation: { onSuccess: (data) => { invalidate(); setGenerateOpen(false); setGenContent(""); setGenSubject(""); setGenCount("5"); toast({ title: `Generated ${data.length} flashcards` }); } },
   });
 
   const subjectList = subjects ?? [];
   const cards = flashcards ?? [];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex justify-between items-end">
         <div>
           <h2 className="text-4xl font-bold tracking-tight">Flashcards</h2>
-          <p className="text-muted-foreground mt-1">Study smarter with active recall.</p>
+          <p className="text-muted-foreground mt-1">Study smarter with active recall and AI quizzing.</p>
         </div>
         <div className="flex gap-2">
           <Dialog open={generateOpen} onOpenChange={setGenerateOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" disabled={subjectList.length === 0} className="gap-2">
+              <Button variant="outline" disabled={!subjectList.length} className="gap-2">
                 <Sparkles className="w-4 h-4" /> AI Generate
               </Button>
             </DialogTrigger>
@@ -283,30 +509,18 @@ export default function Flashcards() {
                 </div>
                 <div className="space-y-2">
                   <Label>Paste your notes or content</Label>
-                  <Textarea
-                    value={genContent}
-                    onChange={(e) => setGenContent(e.target.value)}
-                    rows={7}
-                    placeholder="Paste chapter notes, definitions, formulas, or anything you want to study..."
-                    className="font-mono text-sm resize-none"
-                  />
+                  <Textarea value={genContent} onChange={(e) => setGenContent(e.target.value)} rows={7} placeholder="Paste chapter notes, definitions, formulas..." className="font-mono text-sm resize-none" />
                 </div>
                 <div className="space-y-2">
                   <Label>Number of cards</Label>
                   <Select value={genCount} onValueChange={setGenCount}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      {[3, 5, 8, 10, 15].map((n) => (
-                        <SelectItem key={n} value={String(n)}>{n} cards</SelectItem>
-                      ))}
+                      {[3, 5, 8, 10, 15].map((n) => (<SelectItem key={n} value={String(n)}>{n} cards</SelectItem>))}
                     </SelectContent>
                   </Select>
                 </div>
-                <Button
-                  className="w-full gap-2"
-                  disabled={!genSubject || !genContent || isGenerating}
-                  onClick={() => generateFlashcards({ data: { subjectId: Number(genSubject), content: genContent, count: Number(genCount) } })}
-                >
+                <Button className="w-full gap-2" disabled={!genSubject || !genContent || isGenerating} onClick={() => generateFlashcards({ data: { subjectId: Number(genSubject), content: genContent, count: Number(genCount) } })}>
                   <Sparkles className="w-4 h-4" />
                   {isGenerating ? "Generating..." : "Generate Cards"}
                 </Button>
@@ -316,9 +530,7 @@ export default function Flashcards() {
 
           <Dialog open={addOpen} onOpenChange={setAddOpen}>
             <DialogTrigger asChild>
-              <Button disabled={subjectList.length === 0} className="gap-2">
-                <Plus className="w-4 h-4" /> Add Card
-              </Button>
+              <Button disabled={!subjectList.length} className="gap-2"><Plus className="w-4 h-4" /> Add Card</Button>
             </DialogTrigger>
             <DialogContent>
               <DialogHeader><DialogTitle>Add Flashcard</DialogTitle></DialogHeader>
@@ -341,11 +553,11 @@ export default function Flashcards() {
                 </div>
                 <div className="space-y-2">
                   <Label>Question (Front)</Label>
-                  <Textarea value={newFront} onChange={(e) => setNewFront(e.target.value)} rows={3} placeholder="What is..." className="resize-none" />
+                  <Textarea value={newFront} onChange={(e) => setNewFront(e.target.value)} rows={2} placeholder="What is..." className="resize-none" />
                 </div>
                 <div className="space-y-2">
                   <Label>Answer (Back)</Label>
-                  <Textarea value={newBack} onChange={(e) => setNewBack(e.target.value)} rows={3} placeholder="The answer is..." className="resize-none" />
+                  <Textarea value={newBack} onChange={(e) => setNewBack(e.target.value)} rows={2} placeholder="The answer is..." className="resize-none" />
                 </div>
                 <div className="space-y-2">
                   <Label>Difficulty</Label>
@@ -358,11 +570,7 @@ export default function Flashcards() {
                     </SelectContent>
                   </Select>
                 </div>
-                <Button
-                  className="w-full"
-                  disabled={!newFront || !newBack || !newSubject || isCreating}
-                  onClick={() => createFlashcard({ data: { subjectId: Number(newSubject), front: newFront, back: newBack, difficulty: newDifficulty as "easy" | "medium" | "hard" } })}
-                >
+                <Button className="w-full" disabled={!newFront || !newBack || !newSubject || isCreating} onClick={() => createFlashcard({ data: { subjectId: Number(newSubject), front: newFront, back: newBack, difficulty: newDifficulty as "easy" | "medium" | "hard" } })}>
                   {isCreating ? "Adding..." : "Add Card"}
                 </Button>
               </div>
@@ -387,24 +595,28 @@ export default function Flashcards() {
               ))}
             </SelectContent>
           </Select>
+
           <TabsList>
             <TabsTrigger value="grid" className="gap-1.5"><Layers className="w-3.5 h-3.5" /> Grid</TabsTrigger>
             <TabsTrigger value="study" className="gap-1.5"><BookOpen className="w-3.5 h-3.5" /> Study Mode</TabsTrigger>
+            <TabsTrigger value="exam" className="gap-1.5">
+              <GraduationCap className="w-3.5 h-3.5" /> Exam Mode
+              <span className="ml-1 text-[9px] bg-primary/20 text-primary px-1.5 py-0.5 rounded-full font-semibold">AI</span>
+            </TabsTrigger>
           </TabsList>
-          {cards.length > 0 && (
-            <span className="text-sm text-muted-foreground">{cards.length} card{cards.length !== 1 ? "s" : ""}</span>
-          )}
+          {cards.length > 0 && <span className="text-sm text-muted-foreground">{cards.length} card{cards.length !== 1 ? "s" : ""}</span>}
         </div>
 
+        {/* Grid Tab */}
         <TabsContent value="grid" className="mt-6">
           {isLoading ? (
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-52 rounded-xl" />)}
+              {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-56 rounded-xl" />)}
             </div>
           ) : cards.length > 0 ? (
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {cards.map((card) => (
-                <div key={card.id} className="relative" style={{ minHeight: "220px" }}>
+                <div key={card.id}>
                   <div className="flex items-center gap-2 mb-2">
                     {card.subject && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: card.subject.color }} />}
                     <span className="text-xs text-muted-foreground truncate">{card.subject?.name}</span>
@@ -412,16 +624,14 @@ export default function Flashcards() {
                       {card.difficulty}
                     </Badge>
                   </div>
-                  <div className="absolute top-6 left-0 right-0 bottom-0">
-                    <FlipCard
-                      front={card.front}
-                      back={card.back}
-                      difficulty={card.difficulty}
-                      subjectColor={card.subject?.color}
-                      onDifficultyChange={(d) => updateFlashcard({ id: card.id, data: { difficulty: d as "easy" | "medium" | "hard" } })}
-                      onDelete={() => deleteFlashcard({ id: card.id })}
-                    />
-                  </div>
+                  <FlipCard
+                    front={card.front}
+                    back={card.back}
+                    difficulty={card.difficulty}
+                    subjectColor={card.subject?.color}
+                    onDifficultyChange={(d) => updateFlashcard({ id: card.id, data: { difficulty: d as "easy" | "medium" | "hard" } })}
+                    onDelete={() => deleteFlashcard({ id: card.id })}
+                  />
                 </div>
               ))}
             </div>
@@ -434,14 +644,25 @@ export default function Flashcards() {
           )}
         </TabsContent>
 
+        {/* Study Mode Tab */}
         <TabsContent value="study" className="mt-6">
-          {cards.length > 0 ? (
-            <StudyMode cards={cards} />
-          ) : (
+          {cards.length > 0 ? <StudyMode cards={cards} /> : (
             <div className="flex flex-col items-center justify-center py-24 text-center border-2 border-dashed border-border/50 rounded-2xl text-muted-foreground">
               <BookOpen className="h-16 w-16 mb-4 opacity-15" />
               <h3 className="text-lg font-medium">No cards to study</h3>
-              <p className="mt-1 text-sm">Add some flashcards first to enter study mode.</p>
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Exam Mode Tab */}
+        <TabsContent value="exam" className="mt-6">
+          {subjectList.length > 0 ? (
+            <ExamMode subjects={subjectList} />
+          ) : (
+            <div className="flex flex-col items-center justify-center py-24 text-center border-2 border-dashed border-border/50 rounded-2xl text-muted-foreground">
+              <GraduationCap className="h-16 w-16 mb-4 opacity-15" />
+              <h3 className="text-lg font-medium">Add subjects first</h3>
+              <p className="mt-1 text-sm">You need at least one subject with flashcards to use Exam Mode.</p>
             </div>
           )}
         </TabsContent>

@@ -28,6 +28,8 @@ import type {
   CreateStudySessionBody,
   CreateSubjectBody,
   DashboardSummary,
+  ExamPrepBody,
+  ExamPrepResponse,
   Flashcard,
   GenerateFlashcardsBody,
   HealthStatus,
@@ -2173,6 +2175,92 @@ export const useClearChatHistory = <
   TContext
 > => {
   return useMutation(getClearChatHistoryMutationOptions(options));
+};
+
+/**
+ * @summary AI-powered exam prep quiz (stateless, history sent by client)
+ */
+export const getExamPrepUrl = () => {
+  return `/api/ai/exam-prep`;
+};
+
+export const examPrep = async (
+  examPrepBody: ExamPrepBody,
+  options?: RequestInit,
+): Promise<ExamPrepResponse> => {
+  return customFetch<ExamPrepResponse>(getExamPrepUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(examPrepBody),
+  });
+};
+
+export const getExamPrepMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof examPrep>>,
+    TError,
+    { data: BodyType<ExamPrepBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof examPrep>>,
+  TError,
+  { data: BodyType<ExamPrepBody> },
+  TContext
+> => {
+  const mutationKey = ["examPrep"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof examPrep>>,
+    { data: BodyType<ExamPrepBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return examPrep(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type ExamPrepMutationResult = NonNullable<
+  Awaited<ReturnType<typeof examPrep>>
+>;
+export type ExamPrepMutationBody = BodyType<ExamPrepBody>;
+export type ExamPrepMutationError = ErrorType<unknown>;
+
+/**
+ * @summary AI-powered exam prep quiz (stateless, history sent by client)
+ */
+export const useExamPrep = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof examPrep>>,
+    TError,
+    { data: BodyType<ExamPrepBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof examPrep>>,
+  TError,
+  { data: BodyType<ExamPrepBody> },
+  TContext
+> => {
+  return useMutation(getExamPrepMutationOptions(options));
 };
 
 /**

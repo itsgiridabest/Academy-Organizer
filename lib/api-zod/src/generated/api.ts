@@ -453,6 +453,30 @@ export const GetChatHistoryResponseItem = zod.object({
 export const GetChatHistoryResponse = zod.array(GetChatHistoryResponseItem);
 
 /**
+ * @summary AI-powered exam prep quiz (stateless, history sent by client)
+ */
+export const ExamPrepBody = zod.object({
+  subjectId: zod.number(),
+  message: zod.string(),
+  history: zod
+    .array(
+      zod.object({
+        role: zod.enum(["user", "assistant"]),
+        content: zod.string(),
+      }),
+    )
+    .optional(),
+});
+
+export const ExamPrepResponse = zod.object({
+  reply: zod.string(),
+  isCorrect: zod.boolean().optional(),
+  feedback: zod.string().optional(),
+  score: zod.number().optional(),
+  totalAnswered: zod.number().optional(),
+});
+
+/**
  * @summary List study sessions
  */
 export const ListStudySessionsQueryParams = zod.object({
