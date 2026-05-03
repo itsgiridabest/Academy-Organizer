@@ -121,43 +121,164 @@ function FlipCard({ front, back, difficulty, subjectColor, onDifficultyChange, o
   );
 }
 
-// ─── Study Mode ──────────────────────────────────────────────────────────────
-function StudyMode({ cards }: { cards: Array<{ id: number; front: string; back: string; subject?: { color: string } | null }> }) {
-  const [index, setIndex] = useState(0);
+// ─── Study Mode (Spaced Repetition) ──────────────────────────────────────────
+type StudyCard = { id: number; front: string; back: string; difficulty: string; subject?: { color: string } | null };
+
+function StudyMode({ cards, onUpdateCard }: {
+  cards: StudyCard[];
+  onUpdateCard: (id: number, data: { difficulty: "easy" | "medium" | "hard"; lastReviewed: string }) => void;
+}) {
+  // Sort: hard first, then medium, then easy; break ties by least recently reviewed
+  const sortedInitial = [...cards].sort((a, b) => {
+    const order = { hard: 0, medium: 1, easy: 2 };
+    const da = order[a.difficulty as keyof typeof order] ?? 1;
+    const db = order[b.difficulty as keyof typeof order] ?? 1;
+    return da !== db ? da - db : 0;
+  });
+
+  const [queue, setQueue] = useState<StudyCard[]>(sortedInitial);
+  const [pos, setPos] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  if (!cards.length) return null;
-  const card = cards[index];
-  const color = card.subject?.color;
-  const go = (dir: -1 | 1) => { setIndex((i) => i + dir); setFlipped(false); };
+  const [sessionStats, setSessionStats] = useState({ got: 0, missed: 0 });
+  const [done, setDone] = useState(false);
+  const [animDir, setAnimDir] = useState<"got" | "missed" | null>(null);
+
+  const card = queue[pos];
+  const color = card?.subject?.color;
+  const total = queue.length;
+  const reviewed = pos;
+
+  const advance = (result: "got" | "missed") => {
+    if (!card) return;
+    setAnimDir(result);
+
+    const easeUp: Record<string, "easy" | "medium" | "hard"> = { hard: "medium", medium: "easy", easy: "easy" };
+    const easeDown: Record<string, "easy" | "medium" | "hard"> = { easy: "medium", medium: "hard", hard: "hard" };
+    const newDifficulty = result === "got" ? easeUp[card.difficulty] : easeDown[card.difficulty];
+
+    onUpdateCard(card.id, { difficulty: newDifficulty, lastReviewed: new Date().toISOString() });
+
+    setSessionStats((s) => result === "got" ? { ...s, got: s.got + 1 } : { ...s, missed: s.missed + 1 });
+
+    setTimeout(() => {
+      setAnimDir(null);
+      setFlipped(false);
+      if (result === "missed") {
+        // Move missed card to end of remaining queue
+        setQueue((q) => {
+          const next = [...q];
+          const [missed] = next.splice(pos, 1);
+          next.push({ ...missed, difficulty: newDifficulty });
+          return next;
+        });
+        // pos stays same (next card slides in), but if at end, done
+        setPos((p) => {
+          const afterSplice = pos < queue.length - 1 ? p : p - 1;
+          return afterSplice;
+        });
+      } else {
+        if (pos + 1 >= queue.length) {
+          setDone(true);
+        } else {
+          setPos((p) => p + 1);
+        }
+      }
+    }, 300);
+  };
+
+  const restart = () => {
+    setQueue(sortedInitial);
+    setPos(0);
+    setFlipped(false);
+    setSessionStats({ got: 0, missed: 0 });
+    setDone(false);
+    setAnimDir(null);
+  };
+
+  if (done) {
+    const total2 = sessionStats.got + sessionStats.missed;
+    const pct = total2 > 0 ? Math.round((sessionStats.got / total2) * 100) : 0;
+    return (
+      <div className="flex flex-col items-center justify-center py-16 gap-6 text-center">
+        <div className="w-24 h-24 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-4xl">
+          {pct >= 80 ? "🏆" : pct >= 60 ? "💪" : "📚"}
+        </div>
+        <div>
+          <h3 className="text-2xl font-bold">Session Complete!</h3>
+          <p className="text-muted-foreground mt-1">{pct >= 80 ? "Great work — you've got this!" : pct >= 60 ? "Good progress! Keep reviewing the harder ones." : "Keep going — repetition is the key!"}</p>
+        </div>
+        <div className="flex gap-6">
+          <div className="text-center">
+            <p className="text-3xl font-bold text-green-400">{sessionStats.got}</p>
+            <p className="text-xs text-muted-foreground mt-1">Got it</p>
+          </div>
+          <div className="text-center">
+            <p className="text-3xl font-bold text-red-400">{sessionStats.missed}</p>
+            <p className="text-xs text-muted-foreground mt-1">Missed</p>
+          </div>
+          <div className="text-center">
+            <p className="text-3xl font-bold text-primary">{pct}%</p>
+            <p className="text-xs text-muted-foreground mt-1">Accuracy</p>
+          </div>
+        </div>
+        <Button size="lg" onClick={restart} className="gap-2"><RotateCcw className="w-4 h-4" /> Study Again</Button>
+      </div>
+    );
+  }
+
+  if (!card) return null;
 
   return (
-    <div className="flex flex-col items-center gap-8 py-8">
-      <div className="w-full max-w-lg">
-        <div className="flex justify-between text-xs text-muted-foreground mb-2">
-          <span>Card {index + 1} of {cards.length}</span>
-          <span>{Math.round(((index + 1) / cards.length) * 100)}%</span>
+    <div className="flex flex-col items-center gap-6 py-8">
+      {/* Progress + stats */}
+      <div className="w-full max-w-lg space-y-2">
+        <div className="flex justify-between text-xs text-muted-foreground">
+          <span>Card {Math.min(pos + 1, total)} of {total}</span>
+          <div className="flex gap-3">
+            <span className="text-green-400">✓ {sessionStats.got}</span>
+            <span className="text-red-400">✗ {sessionStats.missed}</span>
+          </div>
         </div>
         <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-          <div className="h-full bg-primary rounded-full transition-all duration-300" style={{ width: `${((index + 1) / cards.length) * 100}%` }} />
+          <div className="h-full bg-primary rounded-full transition-all duration-300" style={{ width: `${(reviewed / total) * 100}%` }} />
+        </div>
+        <div className="flex gap-1 flex-wrap">
+          {queue.map((c, i) => (
+            <div key={`${c.id}-${i}`} className={cn(
+              "h-1 flex-1 rounded-full transition-all",
+              i < pos ? "bg-green-500/50" : i === pos ? "bg-primary" :
+              c.difficulty === "hard" ? "bg-red-500/30" : c.difficulty === "medium" ? "bg-yellow-500/20" : "bg-muted/50"
+            )} />
+          ))}
         </div>
       </div>
 
+      {/* Card */}
       <div
-        className="w-full max-w-lg cursor-pointer select-none"
+        className={cn(
+          "w-full max-w-lg cursor-pointer select-none transition-all duration-300",
+          animDir === "got" ? "opacity-0 translate-x-8" : animDir === "missed" ? "opacity-0 -translate-x-8" : "opacity-100 translate-x-0"
+        )}
         style={{ perspective: "1000px" }}
-        onClick={() => setFlipped(!flipped)}
+        onClick={() => !flipped && setFlipped(true)}
       >
         <div
           className="relative transition-transform duration-500"
-          style={{ transformStyle: "preserve-3d", transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)", minHeight: 280 }}
+          style={{ transformStyle: "preserve-3d", transform: flipped ? "rotateY(180deg)" : "rotateY(0deg)", minHeight: 260 }}
         >
           <div
             className="absolute inset-0 rounded-2xl border-2 border-border bg-card flex flex-col items-center justify-center p-10 text-center"
             style={{ backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden" }}
           >
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/50 mb-4">Question</p>
+            <div className="flex items-center gap-2 mb-4">
+              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/50">Question</p>
+              <span className={cn("text-[9px] px-1.5 py-0.5 rounded font-semibold uppercase",
+                card.difficulty === "hard" ? "bg-red-500/15 text-red-400" :
+                card.difficulty === "medium" ? "bg-yellow-500/15 text-yellow-400" : "bg-green-500/15 text-green-400"
+              )}>{card.difficulty}</span>
+            </div>
             <p className="text-xl font-medium leading-snug">{card.front}</p>
-            <p className="text-xs text-muted-foreground/40 mt-6">Tap to reveal</p>
+            <p className="text-xs text-muted-foreground/40 mt-6">Tap to reveal answer</p>
           </div>
           <div
             className="absolute inset-0 rounded-2xl flex flex-col items-center justify-center p-10 text-center border-2"
@@ -174,26 +295,40 @@ function StudyMode({ cards }: { cards: Array<{ id: number; front: string; back: 
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <Button variant="outline" size="lg" disabled={index === 0} onClick={() => go(-1)} className="gap-2">
-          <ChevronLeft className="h-4 w-4" /> Prev
-        </Button>
-        <Button variant="ghost" size="icon" className="h-10 w-10" onClick={() => setFlipped(false)}>
-          <RotateCcw className="h-4 w-4" />
-        </Button>
-        <Button variant="outline" size="lg" disabled={index === cards.length - 1} onClick={() => go(1)} className="gap-2">
-          Next <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
-
-      {index === cards.length - 1 && (
-        <div className="text-center animate-in fade-in duration-500">
-          <p className="text-sm font-medium text-primary">You've reviewed all cards!</p>
-          <Button variant="ghost" size="sm" className="mt-2" onClick={() => { setIndex(0); setFlipped(false); }}>
-            <RotateCcw className="w-3.5 h-3.5 mr-1.5" /> Start over
+      {/* Spaced repetition buttons */}
+      {flipped ? (
+        <div className="flex items-center gap-3 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <p className="text-xs text-muted-foreground mr-1">How did you do?</p>
+          <Button
+            variant="outline"
+            size="lg"
+            className="gap-2 border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+            onClick={() => advance("missed")}
+          >
+            <XCircle className="h-4 w-4" /> Missed
+          </Button>
+          <Button
+            size="lg"
+            className="gap-2 bg-green-600 hover:bg-green-500 text-white"
+            onClick={() => advance("got")}
+          >
+            <CheckCircle2 className="h-4 w-4" /> Got it!
+          </Button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" className="h-10 w-10" onClick={restart}>
+            <RotateCcw className="h-4 w-4" />
+          </Button>
+          <Button variant="outline" size="lg" onClick={() => setFlipped(true)}>
+            Reveal Answer
           </Button>
         </div>
       )}
+
+      <p className="text-xs text-muted-foreground/50">
+        {card.difficulty === "hard" ? "🔴 Hard cards come back around if missed" : card.difficulty === "medium" ? "🟡 Medium difficulty" : "🟢 You've got this one down!"}
+      </p>
     </div>
   );
 }
@@ -646,7 +781,7 @@ export default function Flashcards() {
 
         {/* Study Mode Tab */}
         <TabsContent value="study" className="mt-6">
-          {cards.length > 0 ? <StudyMode cards={cards} /> : (
+          {cards.length > 0 ? <StudyMode cards={cards} onUpdateCard={(id, data) => updateFlashcard({ id, data })} /> : (
             <div className="flex flex-col items-center justify-center py-24 text-center border-2 border-dashed border-border/50 rounded-2xl text-muted-foreground">
               <BookOpen className="h-16 w-16 mb-4 opacity-15" />
               <h3 className="text-lg font-medium">No cards to study</h3>

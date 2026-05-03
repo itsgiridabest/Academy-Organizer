@@ -2,7 +2,7 @@ import { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
   BookOpen, CheckSquare, BrainCircuit, LayoutDashboard,
-  Library, FileText, History, Timer, Zap,
+  Library, FileText, History, Timer, Zap, Calculator,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +22,7 @@ const NAV_SECTIONS = [
       { href: "/assignments", label: "Assignments", icon: CheckSquare },
       { href: "/notes", label: "Notes", icon: FileText },
       { href: "/flashcards", label: "Flashcards", icon: BookOpen },
+      { href: "/gpa", label: "GPA Calc", icon: Calculator },
     ],
   },
   {

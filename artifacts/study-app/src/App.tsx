@@ -14,6 +14,7 @@ import Flashcards from "@/pages/flashcards";
 import AITutor from "@/pages/ai-tutor";
 import StudySessions from "@/pages/study-sessions";
 import Pomodoro from "@/pages/pomodoro";
+import GPACalculator from "@/pages/gpa";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -36,6 +37,7 @@ function Router() {
         <Route path="/ai-tutor" component={AITutor} />
         <Route path="/study-sessions" component={StudySessions} />
         <Route path="/pomodoro" component={Pomodoro} />
+        <Route path="/gpa" component={GPACalculator} />
         <Route component={NotFound} />
       </Switch>
       <QuickCapture />
