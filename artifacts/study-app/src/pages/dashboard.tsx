@@ -240,12 +240,12 @@ export default function Dashboard() {
               <div className="h-[260px]">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={stats.filter(s => s.totalMinutes > 0)} barCategoryGap="30%">
-                    <XAxis dataKey="subjectName" stroke="hsl(215 16% 40%)" fontSize={11} tickLine={false} axisLine={false} dy={8} />
-                    <YAxis stroke="hsl(215 16% 40%)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}m`} width={36} />
-                    <RechartsTooltip content={<CustomTooltip />} cursor={{ fill: "hsl(220 28% 18% / 0.5)", radius: 6 }} />
+                    <XAxis dataKey="subjectName" stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} dy={8} />
+                    <YAxis stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} tickFormatter={(v) => `${v}m`} width={36} />
+                    <RechartsTooltip content={<CustomTooltip />} cursor={{ fill: "color-mix(in srgb, var(--muted) 70%, transparent)", radius: 6 }} />
                     <Bar dataKey="totalMinutes" radius={[6, 6, 0, 0]}>
                       {stats.filter(s => s.totalMinutes > 0).map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color || "hsl(239 84% 67%)"} />
+                        <Cell key={`cell-${index}`} fill={entry.color || "var(--primary)"} />
                       ))}
                     </Bar>
                   </BarChart>

@@ -133,8 +133,7 @@ export default function AITutor() {
         ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-center py-8 text-muted-foreground">
             <div className="relative mb-6">
-              <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full" />
-              <div className="relative w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+              <div className="relative w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shadow-sm">
                 <BrainCircuit className="h-8 w-8 text-primary/60" />
               </div>
             </div>

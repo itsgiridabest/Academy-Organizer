@@ -21,9 +21,9 @@ import { Plus, Pencil, Trash2, Library, GraduationCap, Clock4 } from "lucide-rea
 import { useToast } from "@/hooks/use-toast";
 
 const COLORS = [
-  "#6366f1", "#8b5cf6", "#ec4899", "#f59e0b",
-  "#10b981", "#3b82f6", "#f97316", "#ef4444",
-  "#14b8a6", "#84cc16",
+  "#C15F3C", "#D97706", "#1C6BBB", "#557A46",
+  "#8B5A44", "#A15C38", "#4F6F52", "#9A3412",
+  "#6F6F78", "#B45309",
 ];
 
 function getErrorMessage(error: unknown) {

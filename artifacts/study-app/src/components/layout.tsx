@@ -1,8 +1,9 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useState } from "react";
 import { Link, useLocation } from "wouter";
 import {
   BookOpen, CheckSquare, BrainCircuit, LayoutDashboard,
-  Library, FileText, History, Timer, Zap, Calculator,
+  Library, FileText, History, Timer, Calculator, Feather,
+  Moon, Sun,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -37,27 +38,36 @@ const NAV_SECTIONS = [
 
 export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
+  const [theme, setTheme] = useState<"light" | "dark">(() => {
+    if (typeof window === "undefined") return "light";
+    const saved = window.localStorage.getItem("theme");
+    if (saved === "dark" || saved === "light") return saved;
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  });
+
+  useEffect(() => {
+    window.localStorage.setItem("theme", theme);
+  }, [theme]);
 
   const isActive = (href: string) =>
     href === "/" ? location === "/" : location.startsWith(href);
 
   return (
-    <div className="flex min-h-[100dvh] w-full bg-background dark">
+    <div className={cn("flex min-h-[100dvh] w-full bg-background text-foreground", theme === "dark" && "dark")}>
       <aside className="w-60 border-r border-sidebar-border bg-sidebar flex flex-col flex-shrink-0 relative overflow-hidden">
-        <div className="absolute inset-0 dot-grid opacity-40 pointer-events-none" />
+        <div className="absolute inset-0 dot-grid opacity-30 pointer-events-none" />
 
         {/* Logo */}
         <div className="relative px-5 py-5 border-b border-sidebar-border/60">
           <div className="flex items-center gap-3">
             <div className="relative">
-              <div className="absolute inset-0 bg-primary/30 blur-md rounded-lg" />
-              <div className="relative bg-primary text-primary-foreground p-2 rounded-lg glow-primary">
-                <Zap className="w-4 h-4" />
+              <div className="relative bg-primary text-primary-foreground p-2 rounded-lg shadow-sm">
+                <Feather className="w-4 h-4" />
               </div>
             </div>
             <div>
-              <h1 className="font-bold text-sm tracking-tight leading-none text-foreground">StudyForGiri</h1>
-              <p className="text-[10px] text-primary/70 font-mono mt-0.5 tracking-widest uppercase">Mass Academy</p>
+              <h1 className="font-serif font-semibold text-base leading-none text-sidebar-foreground">StudyForGiri</h1>
+              <p className="text-[10px] text-muted-foreground font-mono mt-1 tracking-widest uppercase">Mass Academy</p>
             </div>
           </div>
         </div>
@@ -79,8 +89,8 @@ export function Layout({ children }: LayoutProps) {
                       className={cn(
                         "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150",
                         active
-                          ? "bg-primary/15 text-primary"
-                          : "text-sidebar-foreground/60 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                          ? "bg-primary/10 text-primary"
+                          : "text-sidebar-foreground/65 hover:bg-sidebar-accent hover:text-sidebar-foreground"
                       )}
                     >
                       {active && (
@@ -98,20 +108,24 @@ export function Layout({ children }: LayoutProps) {
         </nav>
 
         {/* Bottom badge */}
-        <div className="relative px-4 py-3 border-t border-sidebar-border/60">
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/8">
-            <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+        <div className="relative px-4 py-3 border-t border-sidebar-border/60 space-y-2">
+          <button
+            type="button"
+            onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-sidebar-accent text-xs text-sidebar-foreground/80 border border-sidebar-accent-border transition-colors hover:text-sidebar-foreground"
+          >
+            <span>{theme === "dark" ? "Dark mode" : "Light mode"}</span>
+            {theme === "dark" ? <Moon className="w-3.5 h-3.5 text-primary" /> : <Sun className="w-3.5 h-3.5 text-primary" />}
+          </button>
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/8 border border-primary/10">
+            <div className="w-2 h-2 rounded-full bg-primary" />
             <span className="text-xs text-muted-foreground">AI Tutor online</span>
           </div>
         </div>
       </aside>
 
       <main className="flex-1 flex flex-col overflow-hidden relative">
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary/4 rounded-full blur-3xl" />
-          <div className="absolute bottom-1/4 right-1/4 w-64 h-64 bg-violet-500/3 rounded-full blur-3xl" />
-        </div>
-        <div className="flex-1 overflow-auto relative z-10 p-8">
+        <div className="flex-1 overflow-auto relative z-10 p-8 editorial-canvas">
           <div className="max-w-6xl mx-auto page-enter">
             {children}
           </div>

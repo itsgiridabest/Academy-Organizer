@@ -89,7 +89,7 @@ function GPARing({ gpa, max, label }: { gpa: number | null; max: number; label: 
     <div className="flex flex-col items-center gap-2">
       <div className="relative" style={{ width: 108, height: 108 }}>
         <svg width={108} height={108} className="-rotate-90">
-          <circle cx={54} cy={54} r={r} fill="none" stroke="hsl(226 35% 15%)" strokeWidth={10} />
+          <circle cx={54} cy={54} r={r} fill="none" stroke="var(--muted)" strokeWidth={10} />
           <circle
             cx={54} cy={54} r={r} fill="none"
             stroke={color} strokeWidth={10}

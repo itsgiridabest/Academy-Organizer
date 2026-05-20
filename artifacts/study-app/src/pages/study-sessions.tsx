@@ -166,24 +166,24 @@ export default function StudySessions() {
                   <BarChart data={statsData} barCategoryGap="30%">
                     <XAxis
                       dataKey="subjectName"
-                      stroke="hsl(215 16% 40%)"
+                      stroke="var(--muted-foreground)"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
                       dy={8}
                     />
                     <YAxis
-                      stroke="hsl(215 16% 40%)"
+                      stroke="var(--muted-foreground)"
                       fontSize={11}
                       tickLine={false}
                       axisLine={false}
                       tickFormatter={(v) => `${v}m`}
                       width={36}
                     />
-                    <RechartsTooltip content={<CustomTooltip />} cursor={{ fill: "hsl(220 28% 18% / 0.5)", radius: 6 }} />
+                    <RechartsTooltip content={<CustomTooltip />} cursor={{ fill: "color-mix(in srgb, var(--muted) 70%, transparent)", radius: 6 }} />
                     <Bar dataKey="totalMinutes" radius={[6, 6, 0, 0]}>
                       {statsData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color || "hsl(239 84% 67%)"} />
+                        <Cell key={`cell-${index}`} fill={entry.color || "var(--primary)"} />
                       ))}
                     </Bar>
                   </BarChart>
@@ -241,8 +241,12 @@ export default function StudySessions() {
               <Card key={session.id} className="card-hover">
                 <CardContent className="p-4 flex items-center gap-4">
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                    style={{ backgroundColor: session.subject?.color ? session.subject.color + "22" : "hsl(224 30% 16%)" }}>
-                    <Clock className="w-5 h-5" style={{ color: session.subject?.color || "hsl(239 84% 67%)" }} />
+                    style={{
+                      backgroundColor: session.subject?.color
+                        ? session.subject.color + "22"
+                        : "color-mix(in srgb, var(--primary) 12%, transparent)",
+                    }}>
+                    <Clock className="w-5 h-5" style={{ color: session.subject?.color || "var(--primary)" }} />
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">

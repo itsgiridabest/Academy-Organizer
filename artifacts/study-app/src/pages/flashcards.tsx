@@ -71,7 +71,9 @@ function FlipCard({ front, back, difficulty, subjectColor, onDifficultyChange, o
               backfaceVisibility: "hidden",
               WebkitBackfaceVisibility: "hidden",
               transform: "rotateY(180deg)",
-              backgroundColor: subjectColor ? subjectColor + "12" : "hsl(239 84% 67% / 0.07)",
+              backgroundColor: subjectColor
+                ? subjectColor + "12"
+                : "color-mix(in srgb, var(--primary) 7%, transparent)",
               borderRadius: "inherit",
             }}
           >
@@ -285,8 +287,12 @@ function StudyMode({ cards, onUpdateCard }: {
             style={{
               backfaceVisibility: "hidden", WebkitBackfaceVisibility: "hidden",
               transform: "rotateY(180deg)",
-              backgroundColor: color ? color + "10" : "hsl(239 84% 67% / 0.08)",
-              borderColor: color ? color + "40" : "hsl(239 84% 67% / 0.3)",
+              backgroundColor: color
+                ? color + "10"
+                : "color-mix(in srgb, var(--primary) 8%, transparent)",
+              borderColor: color
+                ? color + "40"
+                : "color-mix(in srgb, var(--primary) 30%, transparent)",
             }}
           >
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/50 mb-4">Answer</p>
@@ -410,8 +416,7 @@ function ExamMode({
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center max-w-md mx-auto gap-6">
         <div className="relative">
-          <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full" />
-          <div className="relative w-20 h-20 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center">
+          <div className="relative w-20 h-20 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center shadow-sm">
             <GraduationCap className="h-10 w-10 text-primary/70" />
           </div>
         </div>

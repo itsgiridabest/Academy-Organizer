@@ -18,9 +18,9 @@ import { cn } from "@/lib/utils";
 type Mode = "focus" | "short" | "long";
 
 const MODE_CONFIG: Record<Mode, { label: string; minutes: number; color: string; icon: React.ElementType }> = {
-  focus: { label: "Focus", minutes: 25, color: "hsl(239 84% 67%)", icon: Brain },
-  short: { label: "Short Break", minutes: 5, color: "hsl(160 60% 45%)", icon: Coffee },
-  long: { label: "Long Break", minutes: 15, color: "hsl(30 80% 55%)", icon: Coffee },
+  focus: { label: "Focus", minutes: 25, color: "#C15F3C", icon: Brain },
+  short: { label: "Short Break", minutes: 5, color: "#1C6BBB", icon: Coffee },
+  long: { label: "Long Break", minutes: 15, color: "#D97706", icon: Coffee },
 };
 
 const RADIUS = 100;
@@ -38,7 +38,7 @@ function CircleTimer({
   return (
     <div className="relative flex items-center justify-center" style={{ width: 260, height: 260 }}>
       <svg width="260" height="260" className="-rotate-90">
-        <circle cx="130" cy="130" r={RADIUS} strokeWidth="8" stroke="hsl(220 28% 18%)" fill="none" />
+        <circle cx="130" cy="130" r={RADIUS} strokeWidth="8" stroke="var(--muted)" fill="none" />
         <circle
           cx="130" cy="130" r={RADIUS}
           strokeWidth="8"
@@ -249,7 +249,7 @@ export default function Pomodoro() {
               key={i}
               className="w-3 h-3 rounded-full transition-all"
               style={{
-                backgroundColor: i < sessionsCompleted ? color : "hsl(220 28% 18%)",
+                backgroundColor: i < sessionsCompleted ? color : "var(--muted)",
                 boxShadow: i < sessionsCompleted ? `0 0 8px ${color}80` : "none",
               }}
             />
