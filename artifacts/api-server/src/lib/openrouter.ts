@@ -15,6 +15,16 @@ function getOpenRouterModel() {
   return model;
 }
 
+function getSiteUrl() {
+  const rawUrl =
+    process.env.SITE_URL ??
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ??
+    process.env.VERCEL_URL ??
+    "studyforgiri.vercel.app";
+
+  return rawUrl.startsWith("http") ? rawUrl : `https://${rawUrl}`;
+}
+
 export function getAiClient() {
   const openRouterKey = process.env.OPENROUTER_API_KEY;
   const openAiKey = process.env.OPENAI_API_KEY;
@@ -25,7 +35,7 @@ export function getAiClient() {
         baseURL: "https://openrouter.ai/api/v1",
         apiKey: openRouterKey,
         defaultHeaders: {
-          "HTTP-Referer": "https://studyforgiri.app",
+          "HTTP-Referer": getSiteUrl(),
           "X-Title": "StudyForGiri",
         },
       }),
