@@ -4,16 +4,38 @@ import * as schema from "./schema";
 
 const { Pool } = pg;
 
-const connectionString = process.env.NEON_DATABASE_URL ?? process.env.DATABASE_URL;
+const connectionString =
+  process.env.NEON_DATABASE_URL ??
+  process.env.DATABASE_URL ??
+  process.env.DATABASE_URL_UNPOOLED ??
+  process.env.POSTGRES_URL ??
+  process.env.POSTGRES_PRISMA_URL ??
+  process.env.POSTGRES_URL_NON_POOLING;
 
-if (!connectionString) {
-  throw new Error("NEON_DATABASE_URL or DATABASE_URL must be set.");
+const postgresHost = process.env.POSTGRES_HOST;
+const postgresDatabase = process.env.POSTGRES_DATABASE;
+const postgresUser = process.env.POSTGRES_USER;
+const postgresPassword = process.env.POSTGRES_PASSWORD;
+
+if (
+  !connectionString &&
+  !(postgresHost && postgresDatabase && postgresUser && postgresPassword)
+) {
+  throw new Error(
+    "A Postgres connection string must be set. Supported env vars: NEON_DATABASE_URL, DATABASE_URL, DATABASE_URL_UNPOOLED, POSTGRES_URL, POSTGRES_PRISMA_URL, POSTGRES_URL_NON_POOLING, or POSTGRES_HOST/POSTGRES_DATABASE/POSTGRES_USER/POSTGRES_PASSWORD.",
+  );
 }
 
-const isNeon = connectionString.includes("neon.tech");
+const isNeon =
+  connectionString?.includes("neon.tech") ?? postgresHost?.includes("neon.tech");
 
 export const pool = new Pool({
   connectionString,
+  host: connectionString ? undefined : postgresHost,
+  database: connectionString ? undefined : postgresDatabase,
+  user: connectionString ? undefined : postgresUser,
+  password: connectionString ? undefined : postgresPassword,
+  port: connectionString ? undefined : Number(process.env.POSTGRES_PORT ?? 5432),
   ssl: isNeon ? { rejectUnauthorized: false } : undefined,
   max: isNeon ? 3 : 10,
 });
