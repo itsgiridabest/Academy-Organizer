@@ -1,4 +1,4 @@
 {
   "installCommand": "pnpm install",
-  "buildCommand": "node build-vercel.mjs"
+  "buildCommand": "pnpm -w run vercel-build"
 }
