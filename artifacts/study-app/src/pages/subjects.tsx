@@ -26,6 +26,11 @@ const COLORS = [
   "#14b8a6", "#84cc16",
 ];
 
+function getErrorMessage(error: unknown) {
+  if (error instanceof Error) return error.message;
+  return "Please try again.";
+}
+
 function SubjectForm({
   initial,
   onSubmit,
@@ -102,6 +107,13 @@ export default function Subjects() {
         setAddOpen(false);
         toast({ title: "Subject added" });
       },
+      onError: (error) => {
+        toast({
+          title: "Could not add subject",
+          description: getErrorMessage(error),
+          variant: "destructive",
+        });
+      },
     },
   });
   const { mutate: updateSubject, isPending: isUpdating } = useUpdateSubject({
@@ -111,6 +123,13 @@ export default function Subjects() {
         setEditSubject(null);
         toast({ title: "Subject updated" });
       },
+      onError: (error) => {
+        toast({
+          title: "Could not update subject",
+          description: getErrorMessage(error),
+          variant: "destructive",
+        });
+      },
     },
   });
   const { mutate: deleteSubject } = useDeleteSubject({
@@ -118,6 +137,13 @@ export default function Subjects() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getListSubjectsQueryKey() });
         toast({ title: "Subject deleted" });
+      },
+      onError: (error) => {
+        toast({
+          title: "Could not delete subject",
+          description: getErrorMessage(error),
+          variant: "destructive",
+        });
       },
     },
   });
