@@ -9,7 +9,7 @@ import {
   ListFlashcardsQueryParams,
   GenerateFlashcardsBody,
 } from "@workspace/api-zod";
-import { openai, MODEL } from "../lib/openrouter";
+import { getAiClient } from "../lib/openrouter";
 
 const router = Router();
 
@@ -53,11 +53,12 @@ router.post("/flashcards", async (req, res) => {
 
 router.post("/flashcards/generate", async (req, res) => {
   const body = GenerateFlashcardsBody.parse(req.body);
+  const { client, model } = getAiClient();
   const count = body.count ?? 5;
 
-  const response = await openai.chat.completions.create({
-    model: MODEL,
-    max_completion_tokens: 2048,
+  const response = await client.chat.completions.create({
+    model,
+    max_tokens: 2048,
     messages: [
       {
         role: "system",

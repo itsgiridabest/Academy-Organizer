@@ -10,7 +10,7 @@ import {
   ListNotesQueryParams,
   SummarizeNoteParams,
 } from "@workspace/api-zod";
-import { openai, MODEL } from "../lib/openrouter";
+import { getAiClient } from "../lib/openrouter";
 
 const router = Router();
 
@@ -100,12 +100,13 @@ router.delete("/notes/:id", async (req, res) => {
 
 router.post("/notes/:id/summarize", async (req, res) => {
   const { id } = SummarizeNoteParams.parse({ id: Number(req.params.id) });
+  const { client, model } = getAiClient();
   const [note] = await db.select().from(notesTable).where(eq(notesTable.id, id));
   if (!note) return res.status(404).json({ error: "Not found" });
 
-  const response = await openai.chat.completions.create({
-    model: MODEL,
-    max_completion_tokens: 512,
+  const response = await client.chat.completions.create({
+    model,
+    max_tokens: 512,
     messages: [
       {
         role: "system",
