@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { db, chatMessagesTable, flashcardsTable, subjectsTable } from "@workspace/db";
 import { AiChatBody, ExamPrepBody } from "@workspace/api-zod";
-import { openai } from "@workspace/integrations-openai-ai-server";
+import { openai, MODEL } from "../lib/openrouter";
 import { desc, eq } from "drizzle-orm";
 
 const router = Router();
@@ -28,7 +28,7 @@ ${body.subjectContext ? `Current subject context: ${body.subjectContext}` : ""}`
   ];
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: MODEL,
     max_completion_tokens: 1024,
     messages,
   });
@@ -97,7 +97,7 @@ Rules:
   ];
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: MODEL,
     max_completion_tokens: 512,
     messages,
   });

@@ -9,7 +9,7 @@ import {
   ListFlashcardsQueryParams,
   GenerateFlashcardsBody,
 } from "@workspace/api-zod";
-import { openai } from "@workspace/integrations-openai-ai-server";
+import { openai, MODEL } from "../lib/openrouter";
 
 const router = Router();
 
@@ -56,7 +56,7 @@ router.post("/flashcards/generate", async (req, res) => {
   const count = body.count ?? 5;
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: MODEL,
     max_completion_tokens: 2048,
     messages: [
       {

@@ -1,0 +1,9 @@
+{
+  "buildCommand": "BASE_PATH=/ pnpm --filter @workspace/study-app run build",
+  "outputDirectory": "artifacts/study-app/dist/public",
+  "installCommand": "pnpm install",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}

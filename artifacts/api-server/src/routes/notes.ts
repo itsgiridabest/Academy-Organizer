@@ -10,7 +10,7 @@ import {
   ListNotesQueryParams,
   SummarizeNoteParams,
 } from "@workspace/api-zod";
-import { openai } from "@workspace/integrations-openai-ai-server";
+import { openai, MODEL } from "../lib/openrouter";
 
 const router = Router();
 
@@ -104,7 +104,7 @@ router.post("/notes/:id/summarize", async (req, res) => {
   if (!note) return res.status(404).json({ error: "Not found" });
 
   const response = await openai.chat.completions.create({
-    model: "gpt-5.1",
+    model: MODEL,
     max_completion_tokens: 512,
     messages: [
       {
