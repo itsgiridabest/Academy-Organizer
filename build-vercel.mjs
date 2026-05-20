@@ -45,7 +45,7 @@ async function buildVercel() {
   // 4. Bundle the Express API into the function directory
   console.log("Building API function...");
   await esbuild({
-    entryPoints: [path.join(__dirname, "api/index.ts")],
+    entryPoints: [{ in: path.join(__dirname, "artifacts/api-server/src/app.ts"), out: "index" }],
     platform: "node",
     bundle: true,
     format: "esm",
