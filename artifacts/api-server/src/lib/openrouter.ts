@@ -1,16 +1,31 @@
 import OpenAI from "openai";
 
-if (!process.env.OPENROUTER_API_KEY) {
-  throw new Error("OPENROUTER_API_KEY is not set");
+export function getAiClient() {
+  const openRouterKey = process.env.OPENROUTER_API_KEY;
+  const openAiKey = process.env.OPENAI_API_KEY;
+
+  if (openRouterKey) {
+    return {
+      client: new OpenAI({
+        baseURL: "https://openrouter.ai/api/v1",
+        apiKey: openRouterKey,
+        defaultHeaders: {
+          "HTTP-Referer": "https://studyforgiri.app",
+          "X-Title": "StudyForGiri",
+        },
+      }),
+      model: process.env.OPENROUTER_MODEL ?? process.env.AI_MODEL ?? "openrouter/free",
+    };
+  }
+
+  if (openAiKey) {
+    return {
+      client: new OpenAI({ apiKey: openAiKey }),
+      model: process.env.OPENAI_MODEL ?? process.env.AI_MODEL ?? "gpt-4o-mini",
+    };
+  }
+
+  throw new Error(
+    "AI tutor is missing an API key. Set OPENROUTER_API_KEY or OPENAI_API_KEY in Vercel Production environment variables.",
+  );
 }
-
-export const openai = new OpenAI({
-  baseURL: "https://openrouter.ai/api/v1",
-  apiKey: process.env.OPENROUTER_API_KEY,
-  defaultHeaders: {
-    "HTTP-Referer": "https://studyforgiri.app",
-    "X-Title": "StudyForGiri",
-  },
-});
-
-export const MODEL = "meta-llama/llama-3.1-8b-instruct:free";

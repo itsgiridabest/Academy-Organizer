@@ -1,13 +1,14 @@
 import { Router } from "express";
 import { db, chatMessagesTable, flashcardsTable, subjectsTable } from "@workspace/db";
 import { AiChatBody, ExamPrepBody } from "@workspace/api-zod";
-import { openai, MODEL } from "../lib/openrouter";
-import { desc, eq } from "drizzle-orm";
+import { getAiClient } from "../lib/openrouter";
+import { eq } from "drizzle-orm";
 
 const router = Router();
 
 router.post("/ai/chat", async (req, res) => {
   const body = AiChatBody.parse(req.body);
+  const { client, model } = getAiClient();
 
   const history = await db
     .select()
@@ -27,9 +28,9 @@ ${body.subjectContext ? `Current subject context: ${body.subjectContext}` : ""}`
     { role: "user", content: body.message },
   ];
 
-  const response = await openai.chat.completions.create({
-    model: MODEL,
-    max_completion_tokens: 1024,
+  const response = await client.chat.completions.create({
+    model,
+    max_tokens: 1024,
     messages,
   });
 
@@ -57,6 +58,7 @@ router.delete("/ai/chat/history", async (req, res) => {
 
 router.post("/ai/exam-prep", async (req, res) => {
   const body = ExamPrepBody.parse(req.body);
+  const { client, model } = getAiClient();
   const history = body.history ?? [];
 
   const cards = await db
@@ -96,9 +98,9 @@ Rules:
     { role: "user", content: body.message },
   ];
 
-  const response = await openai.chat.completions.create({
-    model: MODEL,
-    max_completion_tokens: 512,
+  const response = await client.chat.completions.create({
+    model,
+    max_tokens: 512,
     messages,
   });
 
