@@ -13,4 +13,4 @@ export const openai = new OpenAI({
   },
 });
 
-export const MODEL = "openai/gpt-4o-mini";
+export const MODEL = "meta-llama/llama-3.1-8b-instruct:free";
