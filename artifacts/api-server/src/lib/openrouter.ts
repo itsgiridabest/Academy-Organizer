@@ -1,5 +1,20 @@
 import OpenAI from "openai";
 
+const OPENROUTER_FREE_MODEL = "openrouter/free";
+const DEAD_OPENROUTER_FREE_MODELS = new Set([
+  "meta-llama/llama-3.1-8b-instruct:free",
+]);
+
+function getOpenRouterModel() {
+  const model = (process.env.OPENROUTER_MODEL ?? process.env.AI_MODEL)?.trim();
+
+  if (!model || DEAD_OPENROUTER_FREE_MODELS.has(model)) {
+    return OPENROUTER_FREE_MODEL;
+  }
+
+  return model;
+}
+
 export function getAiClient() {
   const openRouterKey = process.env.OPENROUTER_API_KEY;
   const openAiKey = process.env.OPENAI_API_KEY;
@@ -14,7 +29,7 @@ export function getAiClient() {
           "X-Title": "StudyForGiri",
         },
       }),
-      model: process.env.OPENROUTER_MODEL ?? process.env.AI_MODEL ?? "openrouter/free",
+      model: getOpenRouterModel(),
     };
   }
 
