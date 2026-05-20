@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { build as esbuild } from "esbuild";
 import esbuildPluginPino from "esbuild-plugin-pino";
 import { rm, mkdir, cp, writeFile } from "node:fs/promises";
-import { exec } from "node:child_process";
+import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 
 // Point require resolution at api-server so esbuild-plugin-pino can find pino
@@ -12,13 +12,38 @@ globalThis.require = createRequire(
   path.join(path.dirname(fileURLToPath(import.meta.url)), "artifacts/api-server/package.json"),
 );
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+const vercelProjectRoot = path.resolve(process.env.INIT_CWD ?? __dirname);
+const outputDir = process.env.VERCEL_OUTPUT_DIR
+  ? path.resolve(vercelProjectRoot, process.env.VERCEL_OUTPUT_DIR)
+  : path.join(vercelProjectRoot, ".vercel/output");
+
+async function runPnpm(args, env = {}) {
+  const npmExecPath = process.env.npm_execpath;
+
+  if (npmExecPath?.includes("pnpm")) {
+    return execFileAsync(process.execPath, [npmExecPath, ...args], {
+      cwd: __dirname,
+      env: { ...process.env, ...env },
+      maxBuffer: 10 * 1024 * 1024,
+    });
+  }
+
+  const command = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+  return execFileAsync(command, args, {
+    cwd: __dirname,
+    env: { ...process.env, ...env },
+    maxBuffer: 10 * 1024 * 1024,
+  });
+}
+
 async function buildVercel() {
-  const outputDir = path.join(__dirname, ".vercel/output");
   const staticDir = path.join(outputDir, "static");
   const funcDir = path.join(outputDir, "functions/api/index.func");
+
+  console.log(`Writing Vercel output to ${outputDir}`);
 
   // 1. Clean output dir
   await rm(outputDir, { recursive: true, force: true });
@@ -27,9 +52,9 @@ async function buildVercel() {
 
   // 2. Build Vite frontend
   console.log("Building frontend...");
-  const { stdout: frontStdout, stderr: frontStderr } = await execAsync(
-    "BASE_PATH=/ pnpm --filter @workspace/study-app run build",
-    { cwd: __dirname, env: { ...process.env, BASE_PATH: "/" } },
+  const { stdout: frontStdout, stderr: frontStderr } = await runPnpm(
+    ["--filter", "@workspace/study-app", "run", "build"],
+    { BASE_PATH: "/" },
   );
   if (frontStdout) process.stdout.write(frontStdout);
   if (frontStderr) process.stderr.write(frontStderr);
@@ -147,6 +172,7 @@ globalThis.__dirname = __bannerPath.dirname(globalThis.__filename);
         runtime: "nodejs20.x",
         handler: "index.mjs",
         launcherType: "Nodejs",
+        shouldAddHelpers: true,
       },
       null,
       2,
