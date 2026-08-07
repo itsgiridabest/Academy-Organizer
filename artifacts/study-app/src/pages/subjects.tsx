@@ -17,8 +17,9 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Library, GraduationCap, Clock4 } from "lucide-react";
+import { Plus, Pencil, Trash2, Library, GraduationCap, Clock4, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { customFetch } from "@workspace/api-client-react";
 
 const COLORS = [
   "#C15F3C", "#D97706", "#1C6BBB", "#557A46",
@@ -94,9 +95,49 @@ export default function Subjects() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [addOpen, setAddOpen] = useState(false);
+  const [canvasOpen, setCanvasOpen] = useState(false);
+  const [canvasUrl, setCanvasUrl] = useState("");
+  const [canvasToken, setCanvasToken] = useState("");
+  const [syncing, setSyncing] = useState(false);
+  const [syncResult, setSyncResult] = useState<null | {
+    coursesFound: number;
+    subjectsCreated: number;
+    subjectsUpdated: number;
+    assignmentsCreated: number;
+    assignmentsSkipped: number;
+  }>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [editSubject, setEditSubject] = useState<null | {
     id: number; name: string; color: string; teacher?: string | null; period?: string | null;
   }>(null);
+
+  const handleCanvasSync = async () => {
+    setSyncing(true);
+    setSyncError(null);
+    setSyncResult(null);
+    try {
+      const res = await customFetch<{
+        coursesFound: number;
+        subjectsCreated: number;
+        subjectsUpdated: number;
+        assignmentsCreated: number;
+        assignmentsSkipped: number;
+      }>("/api/canvas/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ canvasUrl, canvasToken }),
+      });
+      setSyncResult(res);
+      queryClient.invalidateQueries({ queryKey: getListSubjectsQueryKey() });
+      toast({ title: `Synced ${res.coursesFound} courses, ${res.assignmentsCreated} assignments` });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Sync failed";
+      setSyncError(msg);
+      toast({ title: "Canvas sync failed", description: msg, variant: "destructive" });
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const { data: subjects, isLoading } = useListSubjects({ query: { queryKey: getListSubjectsQueryKey() } });
 
@@ -155,15 +196,98 @@ export default function Subjects() {
           <h2 className="text-4xl font-bold tracking-tight">Subjects</h2>
           <p className="text-muted-foreground mt-1">Manage your courses and classes.</p>
         </div>
-        <Dialog open={addOpen} onOpenChange={setAddOpen}>
-          <DialogTrigger asChild>
-            <Button className="gap-2"><Plus className="w-4 h-4" /> Add Subject</Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader><DialogTitle>Add Subject</DialogTitle></DialogHeader>
-            <SubjectForm onSubmit={(data) => createSubject({ data })} isPending={isCreating} />
-          </DialogContent>
-        </Dialog>
+        <div className="flex gap-2">
+          <Dialog open={canvasOpen} onOpenChange={(open) => { setCanvasOpen(open); if (!open) { setSyncResult(null); setSyncError(null); } }}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="gap-2">
+                <RefreshCw className="w-4 h-4" /> Sync from Canvas
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Sync from Canvas LMS</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 pt-1">
+                <p className="text-sm text-muted-foreground">
+                  Enter your Canvas URL and API token to automatically import all your courses and assignments.
+                </p>
+                <div className="space-y-2">
+                  <Label>Canvas URL</Label>
+                  <Input
+                    value={canvasUrl}
+                    onChange={(e) => setCanvasUrl(e.target.value)}
+                    placeholder="https://your-school.instructure.com"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Find this in your browser when you log into Canvas (e.g. https://canvas.massacademy.org)
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  <Label>API Access Token</Label>
+                  <Input
+                    type="password"
+                    value={canvasToken}
+                    onChange={(e) => setCanvasToken(e.target.value)}
+                    placeholder="Paste your Canvas token here"
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    In Canvas: Account → Settings → Approved Integrations → New Access Token
+                  </p>
+                </div>
+
+                {syncResult && (
+                  <div className="rounded-lg bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 p-4 space-y-1">
+                    <div className="flex items-center gap-2 text-green-700 dark:text-green-400 font-medium text-sm">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Sync complete!
+                    </div>
+                    <p className="text-xs text-green-600 dark:text-green-500">
+                      {syncResult.coursesFound} courses found · {syncResult.subjectsCreated} new, {syncResult.subjectsUpdated} updated
+                    </p>
+                    <p className="text-xs text-green-600 dark:text-green-500">
+                      {syncResult.assignmentsCreated} assignments imported · {syncResult.assignmentsSkipped} already existed
+                    </p>
+                  </div>
+                )}
+
+                {syncError && (
+                  <div className="rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 p-3 flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" />
+                    <p className="text-sm text-red-600 dark:text-red-400">{syncError}</p>
+                  </div>
+                )}
+
+                <Button
+                  className="w-full"
+                  disabled={!canvasUrl || !canvasToken || syncing}
+                  onClick={handleCanvasSync}
+                >
+                  {syncing ? (
+                    <>
+                      <RefreshCw className="w-4 h-4 mr-2 animate-spin" />
+                      Syncing...
+                    </>
+                  ) : (
+                    <>
+                      <RefreshCw className="w-4 h-4 mr-2" />
+                      Sync Now
+                    </>
+                  )}
+                </Button>
+              </div>
+            </DialogContent>
+          </Dialog>
+
+          <Dialog open={addOpen} onOpenChange={setAddOpen}>
+            <DialogTrigger asChild>
+              <Button className="gap-2"><Plus className="w-4 h-4" /> Add Subject</Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader><DialogTitle>Add Subject</DialogTitle></DialogHeader>
+              <SubjectForm onSubmit={(data) => createSubject({ data })} isPending={isCreating} />
+            </DialogContent>
+          </Dialog>
+        </div>
       </div>
 
       {isLoading ? (

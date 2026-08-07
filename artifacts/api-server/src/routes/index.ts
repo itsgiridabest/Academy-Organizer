@@ -7,6 +7,7 @@ import flashcardsRouter from "./flashcards";
 import aiRouter from "./ai";
 import studySessionsRouter from "./studySessions";
 import dashboardRouter from "./dashboard";
+import canvasRouter from "./canvas";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(flashcardsRouter);
 router.use(aiRouter);
 router.use(studySessionsRouter);
 router.use(dashboardRouter);
+router.use(canvasRouter);
 
 export default router;
