@@ -93,10 +93,10 @@ export default function Notes() {
   const [summarizingId, setSummarizingId] = useState<number | null>(null);
 
   const { data: subjects } = useListSubjects({ query: { queryKey: getListSubjectsQueryKey() } });
-  const { data: notes, isLoading } = useListNotes({
-    params: { subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined },
-    query: { queryKey: getListNotesQueryKey({ subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined }) },
-  });
+  const { data: notes, isLoading } = useListNotes(
+    { subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined },
+    { query: { queryKey: getListNotesQueryKey({ subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined }) } }
+  );
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getListNotesQueryKey() });
 

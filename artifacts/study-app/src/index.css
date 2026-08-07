@@ -213,13 +213,34 @@
   box-shadow: 0 12px 28px -18px var(--primary);
 }
 
+/* Solid panel surfaces (no glass, no transparency) */
+.panel-solid {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+/* Section divider with subtle shadow */
+.section-elevated {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 4px 16px rgba(0,0,0,0.04);
+}
+
+/* Card — solid, no transparency */
+.card-solid {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+}
+
 /* Card hover elevation */
 .card-hover {
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 .card-hover:hover {
   transform: translateY(-2px);
-  box-shadow: 0 18px 40px -32px var(--foreground);
+  box-shadow: 0 12px 32px -16px rgba(0,0,0,0.15);
 }
 
 .hover-elevate:hover {

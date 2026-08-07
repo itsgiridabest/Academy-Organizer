@@ -26,7 +26,7 @@ router.get("/subjects/:id", async (req, res) => {
   const { id } = GetSubjectParams.parse({ id: Number(req.params.id) });
   const [subject] = await db.select().from(subjectsTable).where(eq(subjectsTable.id, id));
   if (!subject) return res.status(404).json({ error: "Not found" });
-  res.json(subject);
+  return res.json(subject);
 });
 
 router.put("/subjects/:id", async (req, res) => {
@@ -34,7 +34,7 @@ router.put("/subjects/:id", async (req, res) => {
   const body = UpdateSubjectBody.parse(req.body);
   const [updated] = await db.update(subjectsTable).set(body).where(eq(subjectsTable.id, id)).returning();
   if (!updated) return res.status(404).json({ error: "Not found" });
-  res.json(updated);
+  return res.json(updated);
 });
 
 router.delete("/subjects/:id", async (req, res) => {

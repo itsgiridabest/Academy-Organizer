@@ -47,7 +47,7 @@ export default function StudySessions() {
   const [notes, setNotes] = useState("");
 
   const { data: subjects } = useListSubjects({ query: { queryKey: getListSubjectsQueryKey() } });
-  const { data: sessions, isLoading } = useListStudySessions({ query: { queryKey: getListStudySessionsQueryKey() } });
+  const { data: sessions, isLoading } = useListStudySessions(undefined, { query: { queryKey: getListStudySessionsQueryKey() } });
   const { data: stats } = useGetStudyStats({ query: { queryKey: getGetStudyStatsQueryKey() } });
 
   const invalidate = () => {

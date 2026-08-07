@@ -152,18 +152,20 @@ export default function Assignments() {
   const [filterSubject, setFilterSubject] = useState<string>("all");
 
   const { data: subjects } = useListSubjects({ query: { queryKey: getListSubjectsQueryKey() } });
-  const { data: assignments, isLoading } = useListAssignments({
-    params: {
+  const { data: assignments, isLoading } = useListAssignments(
+    {
       subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined,
       status: filterStatus !== "all" ? (filterStatus as Status) : undefined,
     },
-    query: {
-      queryKey: getListAssignmentsQueryKey({
-        subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined,
-        status: filterStatus !== "all" ? filterStatus as Status : undefined,
-      }),
-    },
-  });
+    {
+      query: {
+        queryKey: getListAssignmentsQueryKey({
+          subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined,
+          status: filterStatus !== "all" ? filterStatus as Status : undefined,
+        }),
+      },
+    }
+  );
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: getListAssignmentsQueryKey() });

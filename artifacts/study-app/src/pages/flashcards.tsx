@@ -595,10 +595,10 @@ export default function Flashcards() {
   const [genCount, setGenCount] = useState("5");
 
   const { data: subjects } = useListSubjects({ query: { queryKey: getListSubjectsQueryKey() } });
-  const { data: flashcards, isLoading } = useListFlashcards({
-    params: { subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined },
-    query: { queryKey: getListFlashcardsQueryKey({ subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined }) },
-  });
+  const { data: flashcards, isLoading } = useListFlashcards(
+    { subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined },
+    { query: { queryKey: getListFlashcardsQueryKey({ subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined }) } }
+  );
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: getListFlashcardsQueryKey() });
 

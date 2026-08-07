@@ -83,7 +83,7 @@ router.get("/assignments/:id", async (req, res) => {
     .leftJoin(subjectsTable, eq(assignmentsTable.subjectId, subjectsTable.id))
     .where(eq(assignmentsTable.id, id));
   if (!rows[0]) return res.status(404).json({ error: "Not found" });
-  res.json(rows[0]);
+  return res.json(rows[0]);
 });
 
 router.put("/assignments/:id", async (req, res) => {
@@ -92,7 +92,7 @@ router.put("/assignments/:id", async (req, res) => {
   const [updated] = await db.update(assignmentsTable).set(body).where(eq(assignmentsTable.id, id)).returning();
   if (!updated) return res.status(404).json({ error: "Not found" });
   const [subject] = await db.select().from(subjectsTable).where(eq(subjectsTable.id, updated.subjectId));
-  res.json({ ...updated, subject });
+  return res.json({ ...updated, subject });
 });
 
 router.delete("/assignments/:id", async (req, res) => {

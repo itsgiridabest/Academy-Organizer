@@ -6,6 +6,7 @@ import {
   Moon, Sun,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useBackground } from "@/components/background-context";
 
 interface LayoutProps {
   children: ReactNode;
@@ -38,6 +39,7 @@ const NAV_SECTIONS = [
 
 export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
+  const { background } = useBackground();
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light";
     const saved = window.localStorage.getItem("theme");
@@ -125,7 +127,29 @@ export function Layout({ children }: LayoutProps) {
       </aside>
 
       <main className="flex-1 flex flex-col overflow-hidden relative">
-        <div className="flex-1 overflow-auto relative z-10 p-8 editorial-canvas">
+        {/* Background image layer */}
+        {background.url && (
+          <div
+            className="absolute inset-0 z-0 bg-cover bg-center bg-fixed"
+            style={{ backgroundImage: `url(${background.url})` }}
+          />
+        )}
+        {/* Overlay for readability */}
+        {background.url && (
+          <div
+            className={cn(
+              "absolute inset-0 z-[1]",
+              background.overlay === "dark" && "bg-black/55",
+              background.overlay === "medium" && "bg-black/35",
+              background.overlay === "light" && "bg-white/40",
+            )}
+          />
+        )}
+        <div className={cn(
+          "flex-1 overflow-auto relative p-8",
+          background.url ? "z-[2]" : "z-10",
+          !background.url && "editorial-canvas"
+        )}>
           <div className="max-w-6xl mx-auto page-enter">
             {children}
           </div>

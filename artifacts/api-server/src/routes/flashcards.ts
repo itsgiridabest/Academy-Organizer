@@ -99,7 +99,7 @@ router.put("/flashcards/:id", async (req, res) => {
   const [updated] = await db.update(flashcardsTable).set(body).where(eq(flashcardsTable.id, id)).returning();
   if (!updated) return res.status(404).json({ error: "Not found" });
   const [subject] = await db.select().from(subjectsTable).where(eq(subjectsTable.id, updated.subjectId));
-  res.json({ ...updated, subject });
+  return res.json({ ...updated, subject });
 });
 
 router.delete("/flashcards/:id", async (req, res) => {
