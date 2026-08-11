@@ -5,6 +5,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { Layout } from "@/components/layout";
 import { QuickCapture } from "@/components/quick-capture";
 import { BackgroundProvider } from "@/components/background-context";
+import { SettingsProvider } from "@/components/settings-context";
 import NotFound from "@/pages/not-found";
 
 import Dashboard from "@/pages/dashboard";
@@ -16,6 +17,7 @@ import AITutor from "@/pages/ai-tutor";
 import StudySessions from "@/pages/study-sessions";
 import Pomodoro from "@/pages/pomodoro";
 import GPACalculator from "@/pages/gpa";
+import SettingsPage from "@/pages/settings";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -39,6 +41,7 @@ function Router() {
         <Route path="/study-sessions" component={StudySessions} />
         <Route path="/pomodoro" component={Pomodoro} />
         <Route path="/gpa" component={GPACalculator} />
+        <Route path="/settings" component={SettingsPage} />
         <Route component={NotFound} />
       </Switch>
       <QuickCapture />
@@ -49,14 +52,16 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BackgroundProvider>
-        <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}>
-            <Router />
-          </WouterRouter>
-          <Toaster />
-        </TooltipProvider>
-      </BackgroundProvider>
+      <SettingsProvider>
+        <BackgroundProvider>
+          <TooltipProvider>
+            <WouterRouter base={import.meta.env.BASE_URL?.replace(/\/$/, "") || ""}>
+              <Router />
+            </WouterRouter>
+            <Toaster />
+          </TooltipProvider>
+        </BackgroundProvider>
+      </SettingsProvider>
     </QueryClientProvider>
   );
 }

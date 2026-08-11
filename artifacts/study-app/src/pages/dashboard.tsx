@@ -10,13 +10,14 @@ import {
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertTriangle, BookOpen, CheckSquare, Clock, BrainCircuit, TrendingUp, Flame, Timer, Zap, Image, Palette } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckSquare, Clock, BrainCircuit, TrendingUp, Flame, Timer, Zap } from "lucide-react";
 import { Link } from "wouter";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from "recharts";
 import { format, parseISO, isPast, startOfDay, subDays, isSameDay } from "date-fns";
 import { cn } from "@/lib/utils";
-import { useMemo, useState } from "react";
-import { useBackground, PRESETS, type BackgroundPreset } from "@/components/background-context";
+import { useMemo } from "react";
+import { useBackground } from "@/components/background-context";
+import { useSettings } from "@/components/settings-context";
 
 const QUOTES = [
   { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
@@ -119,8 +120,8 @@ const CustomTooltip = ({ active, payload, label }: any) => {
 };
 
 export default function Dashboard() {
-  const { background, setBackground } = useBackground();
-  const [showPicker, setShowPicker] = useState(false);
+  const { background } = useBackground();
+  const { settings } = useSettings();
 
   const { data: summary, isLoading: isLoadingSummary } = useGetDashboardSummary({
     query: { queryKey: getGetDashboardSummaryQueryKey() },
@@ -171,83 +172,6 @@ export default function Dashboard() {
           )}
         </div>
       </div>
-
-      {/* Background Picker */}
-      <div className="flex items-center gap-2">
-        <button
-          onClick={() => setShowPicker(!showPicker)}
-          className={cn(
-            "flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all",
-            "bg-white/90 border border-gray-200 text-gray-700 hover:bg-white hover:border-gray-300 shadow-sm",
-            "dark:bg-gray-800/90 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
-          )}
-        >
-          <Palette className="h-4 w-4" />
-          Background: {background.label}
-        </button>
-      </div>
-
-      {showPicker && (
-        <div className={cn(
-          "rounded-xl border p-4",
-          "bg-white/95 border-gray-200 shadow-lg",
-          "dark:bg-gray-800/95 dark:border-gray-700"
-        )}>
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-sm font-semibold text-gray-700 dark:text-gray-200">Choose a background</p>
-            <button
-              onClick={() => setShowPicker(false)}
-              className="text-xs text-gray-400 hover:text-gray-600 dark:hover:text-gray-300"
-            >
-              Close
-            </button>
-          </div>
-          <div className="grid grid-cols-4 sm:grid-cols-8 gap-2">
-            {PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                onClick={() => { setBackground(preset); }}
-                className={cn(
-                  "relative aspect-[4/3] rounded-lg overflow-hidden border-2 transition-all group",
-                  background.id === preset.id
-                    ? "border-primary ring-2 ring-primary/30"
-                    : "border-gray-200 hover:border-gray-400 dark:border-gray-700 dark:hover:border-gray-500"
-                )}
-              >
-                {preset.url ? (
-                  <>
-                    <img
-                      src={preset.url}
-                      alt={preset.label}
-                      className="absolute inset-0 w-full h-full object-cover"
-                      loading="lazy"
-                    />
-                    <div className={cn(
-                      "absolute inset-0",
-                      preset.overlay === "dark" && "bg-black/40",
-                      preset.overlay === "medium" && "bg-black/25",
-                      preset.overlay === "light" && "bg-white/30",
-                    )} />
-                  </>
-                ) : (
-                  <div className="absolute inset-0 bg-[#FAF9F5] dark:bg-[#191919] flex items-center justify-center">
-                    <Image className="h-5 w-5 text-gray-300 dark:text-gray-600" />
-                  </div>
-                )}
-                <span className={cn(
-                  "absolute bottom-0 left-0 right-0 text-[9px] font-medium text-center py-0.5 truncate px-1",
-                  preset.overlay === "dark" ? "text-white/90 bg-black/30" :
-                  preset.overlay === "medium" ? "text-white/90 bg-black/25" :
-                  preset.id === "none" ? "text-gray-500 bg-transparent" :
-                  "text-gray-700 bg-white/60"
-                )}>
-                  {preset.label}
-                </span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Motivational quote */}
       <div className="relative overflow-hidden rounded-xl border border-primary/20 bg-white dark:bg-gray-800 px-6 py-4 shadow-sm">

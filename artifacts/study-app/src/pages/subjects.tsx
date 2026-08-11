@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Plus, Pencil, Trash2, Library, GraduationCap, Clock4, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useSettings } from "@/components/settings-context";
 import { customFetch } from "@workspace/api-client-react";
 
 const COLORS = [
@@ -94,10 +95,11 @@ function SubjectForm({
 export default function Subjects() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { settings, setCanvasCredentials } = useSettings();
   const [addOpen, setAddOpen] = useState(false);
   const [canvasOpen, setCanvasOpen] = useState(false);
-  const [canvasUrl, setCanvasUrl] = useState("");
-  const [canvasToken, setCanvasToken] = useState("");
+  const [canvasUrl, setCanvasUrl] = useState(settings.canvasUrl);
+  const [canvasToken, setCanvasToken] = useState(settings.canvasToken);
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState<null | {
     coursesFound: number;
@@ -128,6 +130,8 @@ export default function Subjects() {
         body: JSON.stringify({ canvasUrl, canvasToken }),
       });
       setSyncResult(res);
+      // Save credentials on successful sync
+      setCanvasCredentials(canvasUrl, canvasToken);
       queryClient.invalidateQueries({ queryKey: getListSubjectsQueryKey() });
       toast({ title: `Synced ${res.coursesFound} courses, ${res.assignmentsCreated} assignments` });
     } catch (err) {
@@ -197,7 +201,7 @@ export default function Subjects() {
           <p className="text-muted-foreground mt-1">Manage your courses and classes.</p>
         </div>
         <div className="flex gap-2">
-          <Dialog open={canvasOpen} onOpenChange={(open) => { setCanvasOpen(open); if (!open) { setSyncResult(null); setSyncError(null); } }}>
+          <Dialog open={canvasOpen} onOpenChange={(open) => { setCanvasOpen(open); if (!open) { setSyncResult(null); setSyncError(null); } else { setCanvasUrl(settings.canvasUrl); setCanvasToken(settings.canvasToken); } }}>
             <DialogTrigger asChild>
               <Button variant="outline" className="gap-2">
                 <RefreshCw className="w-4 h-4" /> Sync from Canvas

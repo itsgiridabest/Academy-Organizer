@@ -3,10 +3,11 @@ import { Link, useLocation } from "wouter";
 import {
   BookOpen, CheckSquare, BrainCircuit, LayoutDashboard,
   Library, FileText, History, Timer, Calculator, Feather,
-  Moon, Sun,
+  Moon, Sun, Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useBackground } from "@/components/background-context";
+import { useSettings } from "@/components/settings-context";
 
 interface LayoutProps {
   children: ReactNode;
@@ -35,11 +36,18 @@ const NAV_SECTIONS = [
       { href: "/study-sessions", label: "Study Log", icon: History },
     ],
   },
+  {
+    label: "More",
+    items: [
+      { href: "/settings", label: "Settings", icon: Settings },
+    ],
+  },
 ];
 
 export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
   const { background } = useBackground();
+  const { settings } = useSettings();
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light";
     const saved = window.localStorage.getItem("theme");
@@ -146,11 +154,18 @@ export function Layout({ children }: LayoutProps) {
           />
         )}
         <div className={cn(
-          "flex-1 overflow-auto relative p-8",
+          "flex-1 overflow-auto relative",
+          settings.dashboardStyle === "compact" && "p-4",
+          settings.dashboardStyle !== "compact" && "p-8",
           background.url ? "z-[2]" : "z-10",
           !background.url && "editorial-canvas"
         )}>
-          <div className="max-w-6xl mx-auto page-enter">
+          <div className={cn(
+            "page-enter",
+            settings.dashboardStyle === "wide" && "max-w-full px-4",
+            settings.dashboardStyle === "focus" && "max-w-4xl mx-auto",
+            settings.dashboardStyle !== "wide" && settings.dashboardStyle !== "focus" && "max-w-6xl mx-auto"
+          )}>
             {children}
           </div>
         </div>
