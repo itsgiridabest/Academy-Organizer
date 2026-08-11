@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useListSubjects,
@@ -112,6 +112,39 @@ export default function Subjects() {
   const [editSubject, setEditSubject] = useState<null | {
     id: number; name: string; color: string; teacher?: string | null; period?: string | null;
   }>(null);
+  const autoSynced = useRef(false);
+
+  // Auto-sync on page refresh when credentials are saved
+  useEffect(() => {
+    if (autoSynced.current) return;
+    if (!settings.canvasUrl || !settings.canvasToken) return;
+    autoSynced.current = true;
+
+    const doAutoSync = async () => {
+      setSyncing(true);
+      try {
+        const res = await customFetch<{
+          coursesFound: number;
+          subjectsCreated: number;
+          subjectsUpdated: number;
+          assignmentsCreated: number;
+          assignmentsSkipped: number;
+        }>("/api/canvas/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ canvasUrl: settings.canvasUrl, canvasToken: settings.canvasToken }),
+        });
+        queryClient.invalidateQueries({ queryKey: getListSubjectsQueryKey() });
+        toast({ title: `Auto-synced ${res.coursesFound} courses, ${res.assignmentsCreated} assignments` });
+      } catch {
+        // Silently fail — user can manually sync if needed
+      } finally {
+        setSyncing(false);
+      }
+    };
+
+    doAutoSync();
+  }, [settings.canvasUrl, settings.canvasToken]);
 
   const handleCanvasSync = async () => {
     setSyncing(true);
