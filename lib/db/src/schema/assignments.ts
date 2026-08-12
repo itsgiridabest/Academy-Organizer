@@ -12,6 +12,7 @@ export const assignmentsTable = pgTable("assignments", {
   priority: text("priority").notNull().default("medium"),
   status: text("status").notNull().default("pending"),
   grade: text("grade"),
+  completedAt: timestamp("completed_at"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

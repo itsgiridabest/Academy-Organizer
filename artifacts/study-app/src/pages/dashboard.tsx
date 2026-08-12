@@ -3,17 +3,19 @@ import {
   useGetStudyStats,
   useGetUpcomingAssignments,
   useListStudySessions,
+  useListAssignments,
   getGetDashboardSummaryQueryKey,
   getGetUpcomingAssignmentsQueryKey,
   getGetStudyStatsQueryKey,
   getListStudySessionsQueryKey,
+  getListAssignmentsQueryKey,
 } from "@workspace/api-client-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AlertTriangle, BookOpen, CheckSquare, Clock, BrainCircuit, TrendingUp, Flame, Timer, Zap } from "lucide-react";
+import { AlertTriangle, BookOpen, CheckSquare, Clock, BrainCircuit, TrendingUp, Flame, Timer, Zap, LineChart as LineChartIcon, Hourglass, Target } from "lucide-react";
 import { Link } from "wouter";
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from "recharts";
-import { format, parseISO, isPast, startOfDay, subDays, isSameDay } from "date-fns";
+import { Area, AreaChart, Bar, BarChart, Cell, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from "recharts";
+import { format, parseISO, isPast, startOfDay, subDays, isSameDay, addDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { useMemo } from "react";
 import { useBackground } from "@/components/background-context";
@@ -119,6 +121,368 @@ const CustomTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
+const LETTER_GRADES: Record<string, number> = {
+  "A+": 4.0, "A": 4.0, "A-": 3.7,
+  "B+": 3.3, "B": 3.0, "B-": 2.7,
+  "C+": 2.3, "C": 2.0, "C-": 1.7,
+  "D+": 1.3, "D": 1.0, "D-": 0.7,
+  "F": 0.0,
+};
+
+function gradeScore(grade: string): number | null {
+  if (LETTER_GRADES[grade] !== undefined) return (LETTER_GRADES[grade] / 4) * 100;
+  const n = parseFloat(grade);
+  return isNaN(n) ? null : n;
+}
+
+// ─── Workload Forecast ───────────────────────────────────────────────────────
+function WorkloadForecast({ assignments }: {
+  assignments?: Array<{ dueDate?: string | null; status: string }>;
+}) {
+  const data = useMemo(() => {
+    const today = startOfDay(new Date());
+    const horizon = addDays(today, 27);
+    const counts = new Map<string, number>();
+
+    for (const a of assignments ?? []) {
+      if (!a.dueDate || a.status === "completed") continue;
+      const due = startOfDay(parseISO(a.dueDate));
+      if (due.getTime() < today.getTime() || due.getTime() > horizon.getTime()) continue;
+      const key = due.toISOString().slice(0, 10);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+
+    const days = Array.from({ length: 28 }, (_, i) => addDays(today, i));
+    const series = days.map((d) => ({
+      key: d.toISOString().slice(0, 10),
+      label: format(d, "MMM d"),
+      count: counts.get(d.toISOString().slice(0, 10)) ?? 0,
+      isToday: isSameDay(d, today),
+    }));
+
+    const busiest = series.reduce((best, day) => (day.count > best.count ? day : best), series[0]);
+    return { series, busiest, todayKey: today.toISOString().slice(0, 10) };
+  }, [assignments]);
+
+  const totalUpcoming = data.series.reduce((s, d) => s + d.count, 0);
+
+  return (
+    <Card className="col-span-4">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Workload Forecast</CardTitle>
+            <CardDescription className="mt-0.5">Assignments due per day, next 4 weeks</CardDescription>
+          </div>
+          <LineChartIcon className="h-4 w-4 text-muted-foreground" />
+        </div>
+      </CardHeader>
+      <CardContent className="pl-1 pr-4">
+        {totalUpcoming === 0 ? (
+          <div className="h-[240px] flex flex-col items-center justify-center text-center p-6 text-muted-foreground border-2 border-dashed border-border/50 rounded-xl">
+            <LineChartIcon className="h-9 w-9 mb-3 opacity-20" />
+            <p className="font-medium text-sm">No upcoming assignments</p>
+            <p className="text-xs mt-1">Add assignments with due dates to see your forecast.</p>
+          </div>
+        ) : (
+          <>
+            <div className="h-[200px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={data.series} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="workloadFill" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.35} />
+                      <stop offset="100%" stopColor="var(--primary)" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <XAxis
+                    dataKey="label"
+                    stroke="var(--muted-foreground)"
+                    fontSize={10}
+                    tickLine={false}
+                    axisLine={false}
+                    dy={6}
+                    interval={3}
+                    tick={{ fill: "var(--muted-foreground)" }}
+                  />
+                  <YAxis
+                    stroke="var(--muted-foreground)"
+                    fontSize={11}
+                    tickLine={false}
+                    axisLine={false}
+                    allowDecimals={false}
+                    tick={{ fill: "var(--muted-foreground)" }}
+                  />
+                  <ReferenceLine
+                    x={data.series.find((d) => d.isToday)?.label}
+                    stroke="var(--primary)"
+                    strokeDasharray="4 4"
+                    label={{
+                      value: "Today",
+                      position: "top",
+                      fontSize: 9,
+                      fill: "var(--primary)",
+                    }}
+                  />
+                  <RechartsTooltip
+                    content={({ active, payload, label }: any) => {
+                      if (!active || !payload?.length) return null;
+                      const day = data.series.find((d) => d.label === label);
+                      return (
+                        <div className="rounded-lg border border-border bg-popover px-3 py-2 shadow-xl text-sm">
+                          <p className="font-medium text-foreground">{label}</p>
+                          <p className="text-muted-foreground">
+                            {payload[0].value} assignment{payload[0].value !== 1 ? "s" : ""} due
+                          </p>
+                          {day?.isToday && <p className="text-[10px] text-primary mt-0.5">Today</p>}
+                        </div>
+                      );
+                    }}
+                    cursor={{ stroke: "var(--primary)", strokeWidth: 1, strokeDasharray: "4 4" }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="count"
+                    stroke="var(--primary)"
+                    strokeWidth={2}
+                    fill="url(#workloadFill)"
+                    dot={false}
+                    activeDot={{ r: 4, fill: "var(--primary)", stroke: "var(--card)", strokeWidth: 2 }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+            <div className="flex items-center justify-between text-xs text-muted-foreground px-2 pt-1">
+              <span>{totalUpcoming} upcoming in 4 weeks</span>
+              {data.busiest.count > 0 && (
+                <span>
+                  Busiest: <span className="font-medium text-foreground">{data.busiest.label}</span> · {data.busiest.count} due
+                </span>
+              )}
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Time-to-Submission Donut ────────────────────────────────────────────────
+function TimeToSubmission({ assignments }: {
+  assignments?: Array<{ status: string; completedAt?: string | null; dueDate?: string | null }>;
+}) {
+  const buckets = useMemo(() => {
+    const defs = [
+      { name: "Early", value: 0, color: "var(--chart-4)" },
+      { name: "On time", value: 0, color: "var(--chart-2)" },
+      { name: "At deadline", value: 0, color: "var(--chart-3)" },
+      { name: "No due date", value: 0, color: "var(--muted-foreground)" },
+    ];
+
+    for (const a of assignments ?? []) {
+      if (a.status !== "completed" || !a.completedAt) continue;
+      const done = new Date(a.completedAt).getTime();
+      if (!a.dueDate) {
+        defs[3].value++;
+        continue;
+      }
+      const hoursBefore = (new Date(a.dueDate).getTime() - done) / 3_600_000;
+      if (hoursBefore >= 24) defs[0].value++;
+      else if (hoursBefore >= 1) defs[1].value++;
+      else defs[2].value++;
+    }
+    return defs;
+  }, [assignments]);
+
+  const total = buckets.reduce((s, b) => s + b.value, 0);
+  const withData = buckets.filter((b) => b.value > 0);
+
+  return (
+    <Card className="col-span-3 flex flex-col">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Time-to-Submission</CardTitle>
+            <CardDescription className="mt-0.5">When you turn things in</CardDescription>
+          </div>
+          <Hourglass className="h-4 w-4 text-muted-foreground" />
+        </div>
+      </CardHeader>
+      <CardContent className="flex-1 flex flex-col">
+        {total === 0 ? (
+          <div className="flex-1 flex flex-col items-center justify-center text-center p-6 text-muted-foreground border-2 border-dashed border-border/50 rounded-xl">
+            <Hourglass className="h-9 w-9 mb-3 opacity-20" />
+            <p className="font-medium text-sm">No completions yet</p>
+            <p className="text-xs mt-1">Mark assignments complete to see how early you submit.</p>
+          </div>
+        ) : (
+          <>
+            <div className="relative h-[190px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={buckets}
+                    dataKey="value"
+                    nameKey="name"
+                    innerRadius={62}
+                    outerRadius={88}
+                    paddingAngle={3}
+                    cornerRadius={4}
+                    strokeWidth={0}
+                  >
+                    {buckets.map((b, i) => (
+                      <Cell key={i} fill={b.color} />
+                    ))}
+                  </Pie>
+                  <RechartsTooltip
+                    content={({ active, payload }: any) => {
+                      if (!active || !payload?.length) return null;
+                      const item = payload[0];
+                      return (
+                        <div className="rounded-lg border border-border bg-popover px-3 py-2 shadow-xl text-sm">
+                          <p className="font-medium text-foreground">{item.name}</p>
+                          <p className="text-muted-foreground">
+                            {item.value} · {Math.round((item.value / total) * 100)}%
+                          </p>
+                        </div>
+                      );
+                    }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                <span className="text-2xl font-bold tabular-nums text-foreground">{total}</span>
+                <span className="text-[10px] text-muted-foreground uppercase tracking-wider">submitted</span>
+              </div>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 px-1">
+              {withData.map((b) => (
+                <div key={b.name} className="flex items-center gap-2 text-xs">
+                  <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: b.color }} />
+                  <span className="text-muted-foreground">{b.name}</span>
+                  <span className="ml-auto font-medium tabular-nums text-foreground">{Math.round((b.value / total) * 100)}%</span>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Focus Analytics ─────────────────────────────────────────────────────────
+function FocusAnalytics({ assignments, sessions }: {
+  assignments?: Array<{ subjectId: number; grade?: string | null }>;
+  sessions?: Array<{ subjectId: number; createdAt: string; durationMinutes: number }>;
+}) {
+  const data = useMemo(() => {
+    const byHour = new Map<number, { sum: number; count: number }>();
+
+    for (const a of assignments ?? []) {
+      if (!a.grade) continue;
+      const score = gradeScore(a.grade);
+      if (score === null) continue;
+      for (const s of sessions ?? []) {
+        if (s.subjectId !== a.subjectId) continue;
+        const hour = new Date(s.createdAt).getHours();
+        const entry = byHour.get(hour) ?? { sum: 0, count: 0 };
+        entry.sum += score * s.durationMinutes;
+        entry.count += s.durationMinutes;
+        byHour.set(hour, entry);
+      }
+    }
+
+    return Array.from(byHour.entries())
+      .map(([hour, { sum, count }]) => ({
+        hour,
+        label:
+          hour === 0 ? "12a" : hour < 12 ? `${hour}a` : hour === 12 ? "12p" : `${hour - 12}p`,
+        avg: Math.round(sum / count),
+        minutes: count,
+      }))
+      .sort((x, y) => x.hour - y.hour);
+  }, [assignments, sessions]);
+
+  const hasGrades = (assignments ?? []).some((a) => a.grade);
+  const hasSessions = (sessions ?? []).length > 0;
+
+  return (
+    <Card className="lg:col-span-7">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <div>
+            <CardTitle>Focus Analytics</CardTitle>
+            <CardDescription className="mt-0.5">Average grade by hour studied (minute-weighted)</CardDescription>
+          </div>
+          <Target className="h-4 w-4 text-muted-foreground" />
+        </div>
+      </CardHeader>
+      <CardContent className="pl-1 pr-4">
+        {!hasGrades || !hasSessions || data.length === 0 ? (
+          <div className="h-[220px] flex flex-col items-center justify-center text-center p-6 text-muted-foreground border-2 border-dashed border-border/50 rounded-xl">
+            <Target className="h-9 w-9 mb-3 opacity-20" />
+            <p className="font-medium text-sm">Not enough data yet</p>
+            <p className="text-xs mt-1 max-w-xs">
+              {!hasSessions
+                ? "Log study sessions and add grades to assignments to find your peak focus hours."
+                : "Add grades to your assignments to correlate them with study times."}
+            </p>
+          </div>
+        ) : (
+          <div className="h-[220px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data} barCategoryGap="28%">
+                <XAxis
+                  dataKey="label"
+                  stroke="var(--muted-foreground)"
+                  fontSize={10}
+                  tickLine={false}
+                  axisLine={false}
+                  dy={6}
+                  tick={{ fill: "var(--muted-foreground)" }}
+                />
+                <YAxis
+                  domain={[0, 100]}
+                  stroke="var(--muted-foreground)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                  tickFormatter={(v) => `${v}%`}
+                  width={44}
+                  tick={{ fill: "var(--muted-foreground)" }}
+                />
+                <RechartsTooltip
+                  content={({ active, payload, label }: any) => {
+                    if (!active || !payload?.length) return null;
+                    const item = payload[0];
+                    return (
+                      <div className="rounded-lg border border-border bg-popover px-3 py-2 shadow-xl text-sm">
+                        <p className="font-medium text-foreground">{label}</p>
+                        <p className="text-primary">{item.value}% avg grade</p>
+                        <p className="text-xs text-muted-foreground">{item.payload.minutes} min studied</p>
+                      </div>
+                    );
+                  }}
+                  cursor={{ fill: "color-mix(in srgb, var(--muted) 70%, transparent)", radius: 6 }}
+                />
+                <Bar dataKey="avg" radius={[6, 6, 0, 0]}>
+                  {data.map((d, i) => (
+                    <Cell
+                      key={i}
+                      fill={d.avg >= 90 ? "var(--chart-4)" : d.avg >= 80 ? "var(--chart-2)" : "var(--chart-3)"}
+                    />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Dashboard() {
   const { background } = useBackground();
   const { settings } = useSettings();
@@ -134,6 +498,9 @@ export default function Dashboard() {
   });
   const { data: sessions } = useListStudySessions(undefined, {
     query: { queryKey: getListStudySessionsQueryKey() },
+  });
+  const { data: allAssignments } = useListAssignments(undefined, {
+    query: { queryKey: getListAssignmentsQueryKey() },
   });
 
   const streak = useStreak(sessions);
@@ -311,6 +678,17 @@ export default function Dashboard() {
             )}
           </CardContent>
         </Card>
+      </div>
+
+      {/* Analytics: forecast + submission timing */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-7">
+        <WorkloadForecast assignments={allAssignments} />
+        <TimeToSubmission assignments={allAssignments} />
+      </div>
+
+      {/* Focus analytics */}
+      <div className="grid gap-4 lg:grid-cols-7">
+        <FocusAnalytics assignments={allAssignments} sessions={sessions} />
       </div>
 
       {/* Quick links */}

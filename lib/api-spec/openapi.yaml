@@ -639,6 +639,9 @@ components:
           enum: [pending, in_progress, completed]
         grade:
           type: string
+        completedAt:
+          type: string
+          format: date-time
         createdAt:
           type: string
           format: date-time

@@ -52,6 +52,7 @@ export interface Assignment {
   priority: AssignmentPriority;
   status: AssignmentStatus;
   grade?: string;
+  completedAt?: string;
   createdAt: string;
   subject?: Subject;
 }

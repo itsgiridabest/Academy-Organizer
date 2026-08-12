@@ -32,6 +32,7 @@ router.get("/assignments", async (req, res) => {
       priority: assignmentsTable.priority,
       status: assignmentsTable.status,
       grade: assignmentsTable.grade,
+      completedAt: assignmentsTable.completedAt,
       createdAt: assignmentsTable.createdAt,
       subject: {
         id: subjectsTable.id,
@@ -69,6 +70,7 @@ router.get("/assignments/:id", async (req, res) => {
       priority: assignmentsTable.priority,
       status: assignmentsTable.status,
       grade: assignmentsTable.grade,
+      completedAt: assignmentsTable.completedAt,
       createdAt: assignmentsTable.createdAt,
       subject: {
         id: subjectsTable.id,
@@ -89,7 +91,25 @@ router.get("/assignments/:id", async (req, res) => {
 router.put("/assignments/:id", async (req, res) => {
   const { id } = UpdateAssignmentParams.parse({ id: Number(req.params.id) });
   const body = UpdateAssignmentBody.parse(req.body);
-  const [updated] = await db.update(assignmentsTable).set(body).where(eq(assignmentsTable.id, id)).returning();
+
+  const [existing] = await db.select().from(assignmentsTable).where(eq(assignmentsTable.id, id));
+  if (!existing) return res.status(404).json({ error: "Not found" });
+
+  // Auto-manage completion timestamp when status flips to/from "completed"
+  const nextStatus = body.status ?? existing.status;
+  const data: Record<string, unknown> = { ...body };
+  if (nextStatus === "completed" && existing.status !== "completed") {
+    data.completedAt = new Date();
+  }
+  if (nextStatus !== "completed" && existing.status === "completed") {
+    data.completedAt = null;
+  }
+
+  const [updated] = await db
+    .update(assignmentsTable)
+    .set(data as typeof body)
+    .where(eq(assignmentsTable.id, id))
+    .returning();
   if (!updated) return res.status(404).json({ error: "Not found" });
   const [subject] = await db.select().from(subjectsTable).where(eq(subjectsTable.id, updated.subjectId));
   return res.json({ ...updated, subject });

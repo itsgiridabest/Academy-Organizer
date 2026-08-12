@@ -100,6 +100,7 @@ export const ListAssignmentsResponseItem = zod.object({
   priority: zod.enum(["low", "medium", "high"]),
   status: zod.enum(["pending", "in_progress", "completed"]),
   grade: zod.string().optional(),
+  completedAt: zod.coerce.date().optional(),
   createdAt: zod.coerce.date(),
   subject: zod
     .object({
@@ -142,6 +143,7 @@ export const GetAssignmentResponse = zod.object({
   priority: zod.enum(["low", "medium", "high"]),
   status: zod.enum(["pending", "in_progress", "completed"]),
   grade: zod.string().optional(),
+  completedAt: zod.coerce.date().optional(),
   createdAt: zod.coerce.date(),
   subject: zod
     .object({
@@ -180,6 +182,7 @@ export const UpdateAssignmentResponse = zod.object({
   priority: zod.enum(["low", "medium", "high"]),
   status: zod.enum(["pending", "in_progress", "completed"]),
   grade: zod.string().optional(),
+  completedAt: zod.coerce.date().optional(),
   createdAt: zod.coerce.date(),
   subject: zod
     .object({
@@ -539,6 +542,7 @@ export const GetUpcomingAssignmentsResponseItem = zod.object({
   priority: zod.enum(["low", "medium", "high"]),
   status: zod.enum(["pending", "in_progress", "completed"]),
   grade: zod.string().optional(),
+  completedAt: zod.coerce.date().optional(),
   createdAt: zod.coerce.date(),
   subject: zod
     .object({
