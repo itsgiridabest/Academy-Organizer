@@ -82,7 +82,7 @@ export default function AITutor() {
       {/* Header */}
       <div className="flex items-center justify-between mb-5 flex-shrink-0">
         <div>
-          <h2 className="text-4xl font-bold tracking-tight">AI Tutor</h2>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">AI Tutor</h2>
           <p className="text-muted-foreground mt-1">Ask anything — math, science, writing, history.</p>
         </div>
         <div className="flex items-center gap-3">

@@ -100,7 +100,7 @@ function StatCard({
         <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{title}</CardTitle>
       </CardHeader>
       <CardContent className="pl-5 pb-5">
-        <div className="text-3xl font-bold tracking-tight count-up">{value}</div>
+        <div className="text-3xl font-bold tracking-tight count-up text-foreground">{value}</div>
         <p className="text-xs text-muted-foreground mt-1">{sub}</p>
       </CardContent>
     </Card>
@@ -148,33 +148,33 @@ export default function Dashboard() {
       {/* Header */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-          <p className="text-xs font-mono text-primary/60 uppercase tracking-widest mb-1">
+          <p className="text-[10px] sm:text-xs font-mono text-muted-foreground uppercase tracking-widest mb-1">
             {format(new Date(), "EEEE, MMMM d")}
           </p>
-          <h2 className="text-4xl font-bold tracking-tight">Dashboard</h2>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight text-foreground">Dashboard</h2>
           <p className="text-muted-foreground mt-1">Your command center for Mass Academy.</p>
         </div>
         <div className="flex items-center gap-3">
           {streak > 0 && (
-            <div className="flex items-center gap-2 bg-orange-50 border border-orange-200 dark:bg-orange-950/40 dark:border-orange-800/50 rounded-xl px-4 py-2.5 shadow-sm">
+            <div className="flex items-center gap-2 bg-amber-500/8 border border-amber-500/20 rounded-xl px-4 py-2.5 shadow-sm">
               <span className="text-xl">🔥</span>
               <div>
-                <p className="text-sm font-bold text-orange-600 dark:text-orange-400 leading-none">{streak} day streak</p>
-                <p className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">Keep it going!</p>
+                <p className="text-sm font-bold text-amber-600 dark:text-amber-400 leading-none">{streak} day streak</p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">Keep it going!</p>
               </div>
             </div>
           )}
           {summary && summary.overdueCount > 0 && (
-            <div className="flex items-center gap-2 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:border-red-800/50 rounded-xl px-4 py-2.5 text-sm shadow-sm">
-              <Flame className="h-4 w-4 text-red-500 dark:text-red-400 animate-pulse" />
-              <span className="text-red-600 dark:text-red-400 font-medium">{summary.overdueCount} overdue</span>
+            <div className="flex items-center gap-2 bg-destructive/8 border border-destructive/20 rounded-xl px-4 py-2.5 text-sm shadow-sm">
+              <Flame className="h-4 w-4 text-destructive animate-pulse" />
+              <span className="text-destructive font-medium">{summary.overdueCount} overdue</span>
             </div>
           )}
         </div>
       </div>
 
       {/* Motivational quote */}
-      <div className="relative overflow-hidden rounded-xl border border-primary/20 bg-white dark:bg-gray-800 px-6 py-4 shadow-sm">
+      <div className="relative overflow-hidden rounded-xl border border-primary/20 bg-card px-6 py-4 shadow-sm">
         <div className="absolute -top-4 -left-2 text-7xl text-primary/10 font-serif leading-none select-none pointer-events-none">"</div>
         <p className="relative text-sm italic text-foreground/80 leading-relaxed pl-4">{quote.text}</p>
         <p className="relative text-xs text-muted-foreground mt-1.5 pl-4">— {quote.author}</p>

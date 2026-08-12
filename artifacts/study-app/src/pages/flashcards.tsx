@@ -618,7 +618,7 @@ export default function Flashcards() {
     <div className="space-y-6">
       <div className="flex justify-between items-end">
         <div>
-          <h2 className="text-4xl font-bold tracking-tight">Flashcards</h2>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">Flashcards</h2>
           <p className="text-muted-foreground mt-1">Study smarter with active recall and AI quizzing.</p>
         </div>
         <div className="flex gap-2">

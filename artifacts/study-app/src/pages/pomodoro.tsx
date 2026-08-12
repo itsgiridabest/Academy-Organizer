@@ -170,7 +170,7 @@ export default function Pomodoro() {
   return (
     <div className="space-y-8 max-w-xl mx-auto">
       <div className="text-center">
-        <h2 className="text-4xl font-bold tracking-tight">Pomodoro Timer</h2>
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">Pomodoro Timer</h2>
         <p className="text-muted-foreground mt-1">Stay in the zone. 25 minutes of deep focus.</p>
       </div>
 

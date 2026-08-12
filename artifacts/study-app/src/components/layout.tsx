@@ -1,9 +1,9 @@
-import { ReactNode, useEffect, useState } from "react";
+import { ReactNode, useEffect, useState, useCallback } from "react";
 import { Link, useLocation } from "wouter";
 import {
   BookOpen, CheckSquare, BrainCircuit, LayoutDashboard,
   Library, FileText, History, Timer, Calculator, Feather,
-  Moon, Sun, Settings,
+  Moon, Sun, Settings, Menu, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useBackground } from "@/components/background-context";
@@ -44,10 +44,81 @@ const NAV_SECTIONS = [
   },
 ];
 
+function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+  const [location] = useLocation();
+
+  const isActive = (href: string) =>
+    href === "/" ? location === "/" : location.startsWith(href);
+
+  return (
+    <div className="flex flex-col h-full">
+      {/* Logo */}
+      <div className="relative px-5 py-5 border-b border-sidebar-border/60">
+        <div className="flex items-center gap-3">
+          <div className="relative">
+            <div className="relative bg-primary text-primary-foreground p-2 rounded-lg shadow-sm">
+              <Feather className="w-4 h-4" />
+            </div>
+          </div>
+          <div>
+            <h1 className="font-serif font-semibold text-base leading-none text-sidebar-foreground">StudyForGiri</h1>
+            <p className="text-[10px] text-muted-foreground font-mono mt-1 tracking-widest uppercase">Mass Academy</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Nav */}
+      <nav className="relative flex-1 px-3 py-4 space-y-5 overflow-y-auto">
+        {NAV_SECTIONS.map((section) => (
+          <div key={section.label}>
+            <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+              {section.label}
+            </p>
+            <div className="space-y-0.5">
+              {section.items.map((item) => {
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={onNavigate}
+                    className={cn(
+                      "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150",
+                      active
+                        ? "bg-primary/10 text-primary"
+                        : "text-sidebar-foreground/65 hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                    )}
+                  >
+                    {active && (
+                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full" />
+                    )}
+                    <item.icon className={cn("w-4 h-4 flex-shrink-0", active ? "text-primary" : "")} />
+                    <span>{item.label}</span>
+                    {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary/60" />}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </nav>
+
+      {/* Bottom badge */}
+      <div className="relative px-4 py-3 border-t border-sidebar-border/60 space-y-2">
+        <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/8 border border-primary/10">
+          <div className="w-2 h-2 rounded-full bg-primary" />
+          <span className="text-xs text-muted-foreground">AI Tutor online</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
   const { background } = useBackground();
   const { settings } = useSettings();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState<"light" | "dark">(() => {
     if (typeof window === "undefined") return "light";
     const saved = window.localStorage.getItem("theme");
@@ -55,86 +126,103 @@ export function Layout({ children }: LayoutProps) {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   });
 
+  // Close sidebar on route change (mobile)
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [location]);
+
+  // Close sidebar on window resize to desktop
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 768) setSidebarOpen(false);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
+  // Lock body scroll when sidebar is open on mobile
+  useEffect(() => {
+    if (sidebarOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => { document.body.style.overflow = ""; };
+  }, [sidebarOpen]);
+
   useEffect(() => {
     window.localStorage.setItem("theme", theme);
   }, [theme]);
 
-  const isActive = (href: string) =>
-    href === "/" ? location === "/" : location.startsWith(href);
+  const closeSidebar = useCallback(() => setSidebarOpen(false), []);
 
   return (
     <div className={cn("flex min-h-[100dvh] w-full bg-background text-foreground", theme === "dark" && "dark")}>
-      <aside className="w-60 border-r border-sidebar-border bg-sidebar flex flex-col flex-shrink-0 relative overflow-hidden">
+      {/* Mobile overlay backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-black/50 md:hidden transition-opacity"
+          onClick={closeSidebar}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar — desktop: always visible, mobile: slide-in overlay */}
+      <aside
+        className={cn(
+          "w-60 border-r border-sidebar-border bg-sidebar flex-shrink-0 relative overflow-hidden",
+          // Desktop: always visible in flow
+          "hidden md:flex md:flex-col",
+          // Mobile: fixed overlay, slide in/out
+          "fixed inset-y-0 left-0 z-50 flex flex-col transition-transform duration-300 ease-in-out",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full",
+          "md:static md:translate-x-0 md:z-auto"
+        )}
+      >
         <div className="absolute inset-0 dot-grid opacity-30 pointer-events-none" />
 
-        {/* Logo */}
-        <div className="relative px-5 py-5 border-b border-sidebar-border/60">
-          <div className="flex items-center gap-3">
-            <div className="relative">
-              <div className="relative bg-primary text-primary-foreground p-2 rounded-lg shadow-sm">
-                <Feather className="w-4 h-4" />
-              </div>
-            </div>
-            <div>
-              <h1 className="font-serif font-semibold text-base leading-none text-sidebar-foreground">StudyForGiri</h1>
-              <p className="text-[10px] text-muted-foreground font-mono mt-1 tracking-widest uppercase">Mass Academy</p>
-            </div>
-          </div>
+        {/* Mobile close button */}
+        <div className="absolute top-4 right-4 z-10 md:hidden">
+          <button
+            onClick={closeSidebar}
+            className="p-1.5 rounded-lg bg-sidebar-accent border border-sidebar-accent-border text-sidebar-foreground/70 hover:text-sidebar-foreground transition-colors"
+            aria-label="Close menu"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
-        {/* Nav */}
-        <nav className="relative flex-1 px-3 py-4 space-y-5 overflow-y-auto">
-          {NAV_SECTIONS.map((section) => (
-            <div key={section.label}>
-              <p className="px-3 mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
-                {section.label}
-              </p>
-              <div className="space-y-0.5">
-                {section.items.map((item) => {
-                  const active = isActive(item.href);
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={cn(
-                        "group relative flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150",
-                        active
-                          ? "bg-primary/10 text-primary"
-                          : "text-sidebar-foreground/65 hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                      )}
-                    >
-                      {active && (
-                        <span className="absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-primary rounded-r-full" />
-                      )}
-                      <item.icon className={cn("w-4 h-4 flex-shrink-0", active ? "text-primary" : "")} />
-                      <span>{item.label}</span>
-                      {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary/60" />}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          ))}
-        </nav>
+        <SidebarContent onNavigate={closeSidebar} />
+      </aside>
 
-        {/* Bottom badge */}
-        <div className="relative px-4 py-3 border-t border-sidebar-border/60 space-y-2">
+      <main className="flex-1 flex flex-col overflow-hidden relative min-w-0">
+        {/* Mobile top bar */}
+        <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-border bg-background z-20">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="p-1.5 -ml-1 rounded-lg hover:bg-muted transition-colors"
+              aria-label="Open menu"
+            >
+              <Menu className="w-5 h-5 text-foreground" />
+            </button>
+            <div className="flex items-center gap-2">
+              <div className="bg-primary text-primary-foreground p-1.5 rounded-md">
+                <Feather className="w-3.5 h-3.5" />
+              </div>
+              <span className="font-serif font-semibold text-sm text-foreground">StudyForGiri</span>
+            </div>
+          </div>
           <button
             type="button"
             onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
-            className="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-sidebar-accent text-xs text-sidebar-foreground/80 border border-sidebar-accent-border transition-colors hover:text-sidebar-foreground"
+            className="p-1.5 rounded-lg hover:bg-muted transition-colors"
+            aria-label="Toggle theme"
           >
-            <span>{theme === "dark" ? "Dark mode" : "Light mode"}</span>
-            {theme === "dark" ? <Moon className="w-3.5 h-3.5 text-primary" /> : <Sun className="w-3.5 h-3.5 text-primary" />}
+            {theme === "dark" ? <Sun className="w-4 h-4 text-foreground" /> : <Moon className="w-4 h-4 text-foreground" />}
           </button>
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary/8 border border-primary/10">
-            <div className="w-2 h-2 rounded-full bg-primary" />
-            <span className="text-xs text-muted-foreground">AI Tutor online</span>
-          </div>
         </div>
-      </aside>
 
-      <main className="flex-1 flex flex-col overflow-hidden relative">
         {/* Background image layer */}
         {background.url && (
           <div
@@ -155,14 +243,14 @@ export function Layout({ children }: LayoutProps) {
         )}
         <div className={cn(
           "flex-1 overflow-auto relative",
-          settings.dashboardStyle === "compact" && "p-4",
-          settings.dashboardStyle !== "compact" && "p-8",
+          settings.dashboardStyle === "compact" && "p-3 sm:p-4",
+          settings.dashboardStyle !== "compact" && "p-4 sm:p-6 md:p-8",
           background.url ? "z-[2]" : "z-10",
           !background.url && "editorial-canvas"
         )}>
           <div className={cn(
             "page-enter",
-            settings.dashboardStyle === "wide" && "max-w-full px-4",
+            settings.dashboardStyle === "wide" && "max-w-full px-2 sm:px-4",
             settings.dashboardStyle === "focus" && "max-w-4xl mx-auto",
             settings.dashboardStyle !== "wide" && settings.dashboardStyle !== "focus" && "max-w-6xl mx-auto"
           )}>

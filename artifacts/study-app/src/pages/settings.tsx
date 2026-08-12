@@ -45,7 +45,7 @@ export default function SettingsPage() {
     <div className="space-y-8">
       {/* Header */}
       <div>
-        <h2 className="text-4xl font-bold tracking-tight">Settings</h2>
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">Settings</h2>
         <p className="text-muted-foreground mt-1">Customize your study experience.</p>
       </div>
 

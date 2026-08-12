@@ -78,7 +78,7 @@ export default function StudySessions() {
     <div className="space-y-8">
       <div className="flex justify-between items-end">
         <div>
-          <h2 className="text-4xl font-bold tracking-tight">Study Log</h2>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">Study Log</h2>
           <p className="text-muted-foreground mt-1">Track your time, build consistency.</p>
         </div>
         <Dialog open={addOpen} onOpenChange={setAddOpen}>

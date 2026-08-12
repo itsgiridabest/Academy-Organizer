@@ -132,7 +132,7 @@ export default function Notes() {
     <div className="space-y-8">
       <div className="flex justify-between items-end">
         <div>
-          <h2 className="text-4xl font-bold tracking-tight">Notes</h2>
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">Notes</h2>
           <p className="text-muted-foreground mt-1">Your knowledge, organized and searchable.</p>
         </div>
         <Dialog open={addOpen} onOpenChange={setAddOpen}>
