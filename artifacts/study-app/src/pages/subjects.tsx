@@ -17,7 +17,8 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Library, GraduationCap, Clock4, RefreshCw, CheckCircle2, AlertCircle } from "lucide-react";
+import { Plus, Pencil, Trash2, Library, GraduationCap, RefreshCw, CheckCircle2, AlertCircle, ChevronRight } from "lucide-react";
+import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useSettings } from "@/components/settings-context";
 import { customFetch } from "@workspace/api-client-react";
@@ -93,6 +94,7 @@ function SubjectForm({
 }
 
 export default function Subjects() {
+  const [, navigate] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { settings, setCanvasCredentials } = useSettings();
@@ -334,7 +336,11 @@ export default function Subjects() {
       ) : subjects && subjects.length > 0 ? (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {subjects.map((subject) => (
-            <Card key={subject.id} className="group relative overflow-hidden card-hover border-border/60 hover:border-border">
+            <Card
+              key={subject.id}
+              onClick={() => navigate(`/subjects/${subject.id}`)}
+              className="group relative overflow-hidden card-hover border-border/60 hover:border-border cursor-pointer"
+            >
               {/* Color bar top */}
               <div
                 className="absolute top-0 left-0 right-0 h-1"
@@ -368,12 +374,22 @@ export default function Subjects() {
                     </div>
                   </div>
                   <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditSubject(subject)}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7"
+                      onClick={(e) => { e.stopPropagation(); setEditSubject(subject); }}
+                    >
                       <Pencil className="h-3.5 w-3.5" />
                     </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                          onClick={(e) => e.stopPropagation()}
+                        >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </AlertDialogTrigger>
@@ -402,6 +418,9 @@ export default function Subjects() {
                 ) : (
                   <p className="text-sm text-muted-foreground/50 italic">No teacher set</p>
                 )}
+                <div className="flex items-center gap-1 text-xs font-medium text-primary mt-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                  View assignments <ChevronRight className="w-3.5 h-3.5" />
+                </div>
               </CardContent>
             </Card>
           ))}

@@ -10,7 +10,9 @@ import NotFound from "@/pages/not-found";
 
 import Dashboard from "@/pages/dashboard";
 import Subjects from "@/pages/subjects";
+import SubjectPage from "@/pages/subject-page";
 import Assignments from "@/pages/assignments";
+import AssignmentDetailPage from "@/pages/assignment-detail";
 import Notes from "@/pages/notes";
 import Flashcards from "@/pages/flashcards";
 import AITutor from "@/pages/ai-tutor";
@@ -35,7 +37,9 @@ function Router() {
       <Switch>
         <Route path="/" component={Dashboard} />
         <Route path="/subjects" component={Subjects} />
+        <Route path="/subjects/:id" component={SubjectPage} />
         <Route path="/assignments" component={Assignments} />
+        <Route path="/assignments/:id" component={AssignmentDetailPage} />
         <Route path="/notes" component={Notes} />
         <Route path="/flashcards" component={Flashcards} />
         <Route path="/ai-tutor" component={AITutor} />

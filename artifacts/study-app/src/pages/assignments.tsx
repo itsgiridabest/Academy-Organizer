@@ -24,7 +24,8 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, CheckSquare, Circle, Clock, AlertTriangle, Flame } from "lucide-react";
+import { Plus, Pencil, Trash2, CheckSquare, Circle, Clock, AlertTriangle, Flame, ChevronRight } from "lucide-react";
+import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { format, parseISO, isPast, isToday, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -32,13 +33,13 @@ import { cn } from "@/lib/utils";
 type Priority = "low" | "medium" | "high";
 type Status = "pending" | "in_progress" | "completed";
 
-const PRIORITY_CONFIG: Record<Priority, { label: string; class: string }> = {
+export const PRIORITY_CONFIG: Record<Priority, { label: string; class: string }> = {
   low: { label: "Low", class: "text-slate-400 border-slate-500/30 bg-slate-500/10" },
   medium: { label: "Medium", class: "text-yellow-400 border-yellow-500/30 bg-yellow-500/10" },
   high: { label: "High", class: "text-orange-400 border-orange-500/30 bg-orange-500/10" },
 };
 
-function AssignmentForm({
+export function AssignmentForm({
   subjects, initial, onSubmit, isPending,
 }: {
   subjects: Array<{ id: number; name: string; color: string }>;
@@ -120,7 +121,7 @@ function AssignmentForm({
   );
 }
 
-function DueDateLabel({ dueDate, status }: { dueDate?: string | null; status: string }) {
+export function DueDateLabel({ dueDate, status }: { dueDate?: string | null; status: string }) {
   if (!dueDate) return null;
   const date = parseISO(dueDate);
   const overdue = isPast(date) && status !== "completed";
@@ -141,6 +142,7 @@ function DueDateLabel({ dueDate, status }: { dueDate?: string | null; status: st
 }
 
 export default function Assignments() {
+  const [, navigate] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [addOpen, setAddOpen] = useState(false);
@@ -266,17 +268,24 @@ export default function Assignments() {
             const isOverdue = a.dueDate && isPast(parseISO(a.dueDate)) && a.status !== "completed";
             const completed = a.status === "completed";
             return (
-              <Card key={a.id} className={cn(
-                "group transition-all card-hover",
-                completed && "opacity-55",
-                isOverdue && "border-destructive/30 bg-destructive/3"
-              )}>
+              <Card
+                key={a.id}
+                onClick={() => navigate(`/assignments/${a.id}`)}
+                className={cn(
+                  "group transition-all card-hover cursor-pointer",
+                  completed && "opacity-55",
+                  isOverdue && "border-destructive/30 bg-destructive/3"
+                )}
+              >
                 <CardContent className="p-4 flex items-center gap-4">
                   <button
-                    onClick={() => updateAssignment({
-                      id: a.id,
-                      data: { status: completed ? "pending" : "completed" },
-                    })}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      updateAssignment({
+                        id: a.id,
+                        data: { status: completed ? "pending" : "completed" },
+                      });
+                    }}
                     className="flex-shrink-0 transition-transform hover:scale-110 active:scale-95"
                     title={completed ? "Mark as pending" : "Mark as complete"}
                   >
@@ -315,13 +324,24 @@ export default function Assignments() {
 
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <DueDateLabel dueDate={a.dueDate} status={a.status} />
+                    <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary transition-colors" />
                     <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => setEditItem(a)}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7"
+                        onClick={(e) => { e.stopPropagation(); setEditItem(a); }}
+                      >
                         <Pencil className="h-3.5 w-3.5" />
                       </Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-muted-foreground hover:text-destructive">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                            onClick={(e) => e.stopPropagation()}
+                          >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
                         </AlertDialogTrigger>

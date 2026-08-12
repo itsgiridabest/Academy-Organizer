@@ -648,11 +648,15 @@ export default function Dashboard() {
                 {upcoming.slice(0, 6).map((a) => {
                   const isOverdue = a.dueDate && isPast(parseISO(a.dueDate)) && a.status !== "completed";
                   return (
-                    <div key={a.id} className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-muted/50 transition-colors">
+                    <Link
+                      key={a.id}
+                      href={`/assignments/${a.id}`}
+                      className="flex items-center justify-between px-3 py-2.5 rounded-lg hover:bg-muted/50 transition-colors group"
+                    >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: a.subject?.color || "#6366f1" }} />
                         <div className="min-w-0">
-                          <p className="text-sm font-medium truncate leading-tight">{a.title}</p>
+                          <p className="text-sm font-medium truncate leading-tight group-hover:text-primary transition-colors">{a.title}</p>
                           <p className="text-xs text-muted-foreground">{a.subject?.name}</p>
                         </div>
                       </div>
@@ -662,7 +666,7 @@ export default function Dashboard() {
                       )}>
                         {a.dueDate ? format(parseISO(a.dueDate), "MMM d") : "—"}
                       </div>
-                    </div>
+                    </Link>
                   );
                 })}
                 <Link href="/assignments" className="block text-center text-xs text-primary hover:underline pt-3 border-t border-border/50 mt-2">
