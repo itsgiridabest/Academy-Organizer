@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import {
   BookOpen, CheckSquare, BrainCircuit, LayoutDashboard,
   Library, FileText, History, Timer, Calculator, Feather,
-  Moon, Sun, Settings, Menu, X,
+  Moon, Sun, Settings, Menu, X, Trophy,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useBackground } from "@/components/background-context";
@@ -16,7 +16,10 @@ interface LayoutProps {
 const NAV_SECTIONS = [
   {
     label: "Overview",
-    items: [{ href: "/", label: "Dashboard", icon: LayoutDashboard }],
+    items: [
+      { href: "/", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/records", label: "Personal Records", icon: Trophy },
+    ],
   },
   {
     label: "Academics",
