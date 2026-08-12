@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useBackground } from "@/components/background-context";
-import { useSettings } from "@/components/settings-context";
+import { useSettings, textColorStyleVars } from "@/components/settings-context";
 
 interface LayoutProps {
   children: ReactNode;
@@ -117,14 +117,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 export function Layout({ children }: LayoutProps) {
   const [location] = useLocation();
   const { background } = useBackground();
-  const { settings } = useSettings();
+  const { settings, setTheme } = useSettings();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    if (typeof window === "undefined") return "light";
-    const saved = window.localStorage.getItem("theme");
-    if (saved === "dark" || saved === "light") return saved;
-    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  });
+  const theme = settings.theme;
 
   // Close sidebar on route change (mobile)
   useEffect(() => {
@@ -150,14 +145,13 @@ export function Layout({ children }: LayoutProps) {
     return () => { document.body.style.overflow = ""; };
   }, [sidebarOpen]);
 
-  useEffect(() => {
-    window.localStorage.setItem("theme", theme);
-  }, [theme]);
-
   const closeSidebar = useCallback(() => setSidebarOpen(false), []);
 
   return (
-    <div className={cn("flex min-h-[100dvh] w-full bg-background text-foreground", theme === "dark" && "dark")}>
+    <div
+      className={cn("flex min-h-[100dvh] w-full bg-background text-foreground", theme === "dark" && "dark")}
+      style={textColorStyleVars(settings.textColor, theme)}
+    >
       {/* Mobile overlay backdrop */}
       {sidebarOpen && (
         <div
@@ -215,7 +209,7 @@ export function Layout({ children }: LayoutProps) {
           </div>
           <button
             type="button"
-            onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
             className="p-1.5 rounded-lg hover:bg-muted transition-colors"
             aria-label="Toggle theme"
           >

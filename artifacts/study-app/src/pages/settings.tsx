@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Settings, Lock, Globe, Palette, Layout, CheckCircle2, Save, Trash2, Eye, EyeOff } from "lucide-react";
+import { Lock, Globe, Palette, Layout, CheckCircle2, Save, Trash2, Eye, EyeOff, Sun, Moon, Type } from "lucide-react";
 import { useBackground, PRESETS } from "@/components/background-context";
-import { useSettings, type DashboardStyle } from "@/components/settings-context";
+import { useSettings, TEXT_COLOR_PRESETS, type DashboardStyle, type ThemeMode } from "@/components/settings-context";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,9 +16,14 @@ const DASHBOARD_STYLES: { id: DashboardStyle; label: string; description: string
   { id: "wide", label: "Wide", description: "Full-width content for large screens", icon: "📏" },
 ];
 
+const THEME_MODES: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
+  { id: "light", label: "Light", icon: Sun },
+  { id: "dark", label: "Dark", icon: Moon },
+];
+
 export default function SettingsPage() {
   const { background, setBackground } = useBackground();
-  const { settings, setCanvasCredentials, clearCanvasCredentials, setDashboardStyle } = useSettings();
+  const { settings, setCanvasCredentials, clearCanvasCredentials, setDashboardStyle, setTheme, setTextColor } = useSettings();
   const { toast } = useToast();
 
   const [canvasUrl, setCanvasUrl] = useState(settings.canvasUrl);
@@ -113,6 +118,101 @@ export default function SettingsPage() {
                 )}
               </button>
             ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Appearance */}
+      <Card className="border-border/60">
+        <CardHeader>
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-500">
+              <Palette className="h-5 w-5" />
+            </div>
+            <div>
+              <CardTitle>Appearance</CardTitle>
+              <CardDescription className="mt-0.5">
+                Switch between light and dark mode and pick a text color for the whole app.
+              </CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Theme mode */}
+          <div>
+            <p className="text-sm font-medium mb-2.5 flex items-center gap-1.5">
+              <Sun className="h-3.5 w-3.5 text-muted-foreground" />
+              Color Mode
+            </p>
+            <div className="grid grid-cols-2 gap-3 max-w-sm">
+              {THEME_MODES.map((mode) => {
+                const active = settings.theme === mode.id;
+                const Icon = mode.icon;
+                return (
+                  <button
+                    key={mode.id}
+                    onClick={() => setTheme(mode.id)}
+                    className={cn(
+                      "flex items-center justify-center gap-2 rounded-xl border-2 px-4 py-3 text-sm font-medium transition-all cursor-pointer",
+                      active
+                        ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                        : "border-border hover:border-primary/40 hover:bg-muted/40"
+                    )}
+                  >
+                    <Icon className={cn("h-4 w-4", active ? "text-primary" : "text-muted-foreground")} />
+                    {mode.label}
+                    {active && <CheckCircle2 className="h-4 w-4 text-primary" />}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Text color */}
+          <div>
+            <p className="text-sm font-medium mb-2.5 flex items-center gap-1.5">
+              <Type className="h-3.5 w-3.5 text-muted-foreground" />
+              Font Color
+            </p>
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-3 max-w-2xl">
+              {TEXT_COLOR_PRESETS.map((preset) => {
+                const active = settings.textColor === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    onClick={() => setTextColor(preset.id)}
+                    className={cn(
+                      "relative flex flex-col items-center gap-2 rounded-xl border-2 px-2 py-3 transition-all cursor-pointer",
+                      active
+                        ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                        : "border-border hover:border-primary/40 hover:bg-muted/40"
+                    )}
+                  >
+                    <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-border">
+                      {/* Light half */}
+                      <span
+                        className="h-full w-1/2"
+                        style={{ backgroundColor: preset.light ?? "#FAF9F5" }}
+                        aria-hidden="true"
+                      />
+                      {/* Dark half */}
+                      <span
+                        className="h-full w-1/2"
+                        style={{ backgroundColor: preset.dark ?? "#191919" }}
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <span className="text-xs font-medium">{preset.label}</span>
+                    {active && (
+                      <CheckCircle2 className="absolute top-1.5 right-1.5 h-3.5 w-3.5 text-primary" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground mt-2">
+              Each preset has a light-mode and dark-mode tone so text stays readable in both themes.
+            </p>
           </div>
         </CardContent>
       </Card>
