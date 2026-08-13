@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useListAssignments,
@@ -10,6 +10,7 @@ import {
   getListSubjectsQueryKey,
   getGetDashboardSummaryQueryKey,
   getGetUpcomingAssignmentsQueryKey,
+  type Assignment,
 } from "@workspace/api-client-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -24,10 +25,13 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, CheckSquare, Circle, Clock, AlertTriangle, Flame, ChevronRight } from "lucide-react";
+import {
+  Plus, Pencil, Trash2, CheckSquare, Circle, Clock, AlertTriangle, Flame, ChevronRight,
+  CalendarDays, CalendarClock, CircleHelp, CheckCircle2,
+} from "lucide-react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { format, parseISO, isPast, isToday, differenceInDays } from "date-fns";
+import { format, parseISO, isBefore, isToday, differenceInDays, addDays, startOfDay } from "date-fns";
 import { cn } from "@/lib/utils";
 
 type Priority = "low" | "medium" | "high";
@@ -124,7 +128,7 @@ export function AssignmentForm({
 export function DueDateLabel({ dueDate, status }: { dueDate?: string | null; status: string }) {
   if (!dueDate) return null;
   const date = parseISO(dueDate);
-  const overdue = isPast(date) && status !== "completed";
+  const overdue = isBefore(date, startOfDay(new Date())) && status !== "completed";
   const today = isToday(date);
   const daysLeft = differenceInDays(date, new Date());
 
@@ -141,6 +145,139 @@ export function DueDateLabel({ dueDate, status }: { dueDate?: string | null; sta
   );
 }
 
+function groupAssignments(list: Assignment[]) {
+  const today = startOfDay(new Date());
+  const weekFromNow = addDays(today, 7);
+
+  const pastDue: Assignment[] = [];
+  const thisWeek: Assignment[] = [];
+  const upcoming: Assignment[] = [];
+  const noDueDate: Assignment[] = [];
+  const completed: Assignment[] = [];
+
+  for (const a of list) {
+    if (a.status === "completed") {
+      completed.push(a);
+    } else if (!a.dueDate) {
+      noDueDate.push(a);
+    } else {
+      const date = parseISO(a.dueDate);
+      if (isBefore(date, today)) pastDue.push(a);
+      else if (date <= weekFromNow) thisWeek.push(a);
+      else upcoming.push(a);
+    }
+  }
+
+  return { pastDue, thisWeek, upcoming, noDueDate, completed };
+}
+
+function AssignmentCard({
+  assignment, onNavigate, onToggleComplete, onEdit, onDelete,
+}: {
+  assignment: Assignment;
+  onNavigate: () => void;
+  onToggleComplete: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const completed = assignment.status === "completed";
+  const overdue =
+    assignment.dueDate &&
+    isBefore(parseISO(assignment.dueDate), startOfDay(new Date())) &&
+    !completed;
+
+  return (
+    <Card
+      onClick={onNavigate}
+      className={cn(
+        "group transition-all card-hover cursor-pointer",
+        completed && "opacity-55",
+        overdue && "border-destructive/30 bg-destructive/3",
+      )}
+    >
+      <CardContent className="p-4 flex items-center gap-4">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleComplete();
+          }}
+          className="flex-shrink-0 transition-transform hover:scale-110 active:scale-95"
+          title={completed ? "Mark as pending" : "Mark as complete"}
+        >
+          {completed
+            ? <CheckSquare className="w-5 h-5 text-green-400" />
+            : assignment.status === "in_progress"
+              ? <Clock className="w-5 h-5 text-yellow-400" />
+              : <Circle className="w-5 h-5 text-muted-foreground/40 hover:text-primary transition-colors" />
+          }
+        </button>
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={cn("font-medium", completed && "line-through text-muted-foreground")}>
+              {assignment.title}
+            </span>
+            <Badge variant="outline" className={cn("text-xs", PRIORITY_CONFIG[assignment.priority as Priority]?.class ?? "")}>
+              {assignment.priority}
+            </Badge>
+            {overdue && (
+              <span className="flex items-center gap-1 text-xs text-destructive">
+                <AlertTriangle className="w-3 h-3" /> Overdue
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-3 mt-0.5 text-sm text-muted-foreground">
+            {assignment.subject && (
+              <span className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: assignment.subject.color }} />
+                {assignment.subject.name}
+              </span>
+            )}
+            {assignment.description && <span className="truncate max-w-xs hidden md:block">{assignment.description}</span>}
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <DueDateLabel dueDate={assignment.dueDate} status={assignment.status} />
+          <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary transition-colors" />
+          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7"
+              onClick={(e) => { e.stopPropagation(); onEdit(); }}
+            >
+              <Pencil className="h-3.5 w-3.5" />
+            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete Assignment?</AlertDialogTitle>
+                  <AlertDialogDescription>"{assignment.title}" will be permanently deleted.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction onClick={onDelete}>Delete</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 export default function Assignments() {
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
@@ -150,20 +287,15 @@ export default function Assignments() {
     id: number; subjectId: number; title: string; description?: string | null;
     dueDate?: string | null; priority: string; status: string;
   }>(null);
-  const [filterStatus, setFilterStatus] = useState<string>("all");
   const [filterSubject, setFilterSubject] = useState<string>("all");
 
   const { data: subjects } = useListSubjects({ query: { queryKey: getListSubjectsQueryKey() } });
   const { data: assignments, isLoading } = useListAssignments(
-    {
-      subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined,
-      status: filterStatus !== "all" ? (filterStatus as Status) : undefined,
-    },
+    { subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined },
     {
       query: {
         queryKey: getListAssignmentsQueryKey({
           subjectId: filterSubject !== "all" ? Number(filterSubject) : undefined,
-          status: filterStatus !== "all" ? filterStatus as Status : undefined,
         }),
       },
     }
@@ -186,9 +318,18 @@ export default function Assignments() {
   });
 
   const subjectList = subjects ?? [];
-  const overdueCount = assignments?.filter(a =>
-    a.dueDate && isPast(parseISO(a.dueDate)) && a.status !== "completed"
-  ).length ?? 0;
+
+  const grouped = useMemo(() => groupAssignments(assignments ?? []), [assignments]);
+
+  const sections = [
+    { key: "past-due", label: "Past due", icon: AlertTriangle, accent: "text-destructive", items: grouped.pastDue },
+    { key: "this-week", label: "Due this week", icon: CalendarDays, accent: "text-primary", items: grouped.thisWeek },
+    { key: "upcoming", label: "Upcoming", icon: CalendarClock, accent: "text-muted-foreground", items: grouped.upcoming },
+    { key: "no-due-date", label: "No due date", icon: CircleHelp, accent: "text-muted-foreground", items: grouped.noDueDate },
+    { key: "completed", label: "Completed", icon: CheckCircle2, accent: "text-green-500", items: grouped.completed },
+  ];
+
+  const overdueCount = grouped.pastDue.length;
 
   return (
     <div className="space-y-8">
@@ -211,32 +352,17 @@ export default function Assignments() {
       </div>
 
       {/* Overdue alert */}
-      {overdueCount > 0 && filterStatus === "all" && (
+      {overdueCount > 0 && (
         <div className="flex items-center gap-3 bg-destructive/8 border border-destructive/20 rounded-xl px-4 py-3 text-sm">
           <Flame className="h-4 w-4 text-destructive flex-shrink-0" />
           <span className="text-destructive font-medium">
-            {overdueCount} assignment{overdueCount !== 1 ? "s are" : " is"} overdue
+            {overdueCount} assignment{overdueCount !== 1 ? "s are" : " is"} past due
           </span>
-          <button
-            className="ml-auto text-destructive/70 hover:text-destructive underline text-xs transition-colors"
-            onClick={() => setFilterStatus("pending")}
-          >
-            Show pending
-          </button>
         </div>
       )}
 
-      {/* Filters */}
-      <div className="flex gap-3 flex-wrap">
-        <Select value={filterStatus} onValueChange={setFilterStatus}>
-          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All Statuses</SelectItem>
-            <SelectItem value="pending">Pending</SelectItem>
-            <SelectItem value="in_progress">In Progress</SelectItem>
-            <SelectItem value="completed">Completed</SelectItem>
-          </SelectContent>
-        </Select>
+      {/* Subject filter */}
+      <div className="flex gap-3 flex-wrap items-center">
         <Select value={filterSubject} onValueChange={setFilterSubject}>
           <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -263,115 +389,45 @@ export default function Assignments() {
           {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
         </div>
       ) : assignments && assignments.length > 0 ? (
-        <div className="space-y-2">
-          {assignments.map((a) => {
-            const isOverdue = a.dueDate && isPast(parseISO(a.dueDate)) && a.status !== "completed";
-            const completed = a.status === "completed";
-            return (
-              <Card
-                key={a.id}
-                onClick={() => navigate(`/assignments/${a.id}`)}
-                className={cn(
-                  "group transition-all card-hover cursor-pointer",
-                  completed && "opacity-55",
-                  isOverdue && "border-destructive/30 bg-destructive/3"
-                )}
-              >
-                <CardContent className="p-4 flex items-center gap-4">
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
+        <div className="space-y-8">
+          {sections.filter((s) => s.items.length > 0).map((section) => (
+            <section key={section.key} className="space-y-2.5">
+              <div className="flex items-center gap-2">
+                <section.icon className={cn("h-4 w-4", section.accent)} />
+                <h3 className="text-sm font-semibold text-foreground">{section.label}</h3>
+                <span className={cn("text-xs font-semibold px-2 py-0.5 rounded-full bg-muted", section.accent)}>
+                  {section.items.length}
+                </span>
+              </div>
+              <div className="space-y-2">
+                {section.items.map((a) => (
+                  <AssignmentCard
+                    key={a.id}
+                    assignment={a}
+                    onNavigate={() => navigate(`/assignments/${a.id}`)}
+                    onToggleComplete={() =>
                       updateAssignment({
                         id: a.id,
-                        data: { status: completed ? "pending" : "completed" },
-                      });
-                    }}
-                    className="flex-shrink-0 transition-transform hover:scale-110 active:scale-95"
-                    title={completed ? "Mark as pending" : "Mark as complete"}
-                  >
-                    {completed
-                      ? <CheckSquare className="w-5 h-5 text-green-400" />
-                      : a.status === "in_progress"
-                        ? <Clock className="w-5 h-5 text-yellow-400" />
-                        : <Circle className="w-5 h-5 text-muted-foreground/40 hover:text-primary transition-colors" />
+                        data: { status: a.status === "completed" ? "pending" : "completed" },
+                      })
                     }
-                  </button>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className={cn("font-medium", completed && "line-through text-muted-foreground")}>
-                        {a.title}
-                      </span>
-                      <Badge variant="outline" className={cn("text-xs", PRIORITY_CONFIG[a.priority as Priority]?.class ?? "")}>
-                        {a.priority}
-                      </Badge>
-                      {isOverdue && (
-                        <span className="flex items-center gap-1 text-xs text-destructive">
-                          <AlertTriangle className="w-3 h-3" /> Overdue
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 mt-0.5 text-sm text-muted-foreground">
-                      {a.subject && (
-                        <span className="flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: a.subject.color }} />
-                          {a.subject.name}
-                        </span>
-                      )}
-                      {a.description && <span className="truncate max-w-xs hidden md:block">{a.description}</span>}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <DueDateLabel dueDate={a.dueDate} status={a.status} />
-                    <ChevronRight className="w-4 h-4 text-muted-foreground/40 group-hover:text-primary transition-colors" />
-                    <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7"
-                        onClick={(e) => { e.stopPropagation(); setEditItem(a); }}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>Delete Assignment?</AlertDialogTitle>
-                            <AlertDialogDescription>"{a.title}" will be permanently deleted.</AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => deleteAssignment({ id: a.id })}>Delete</AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+                    onEdit={() => setEditItem(a)}
+                    onDelete={() => deleteAssignment({ id: a.id })}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center py-24 text-center border-2 border-dashed border-border/50 rounded-2xl text-muted-foreground">
           <CheckSquare className="h-16 w-16 mb-4 opacity-15" />
           <h3 className="text-lg font-medium">
-            {filterStatus !== "all" || filterSubject !== "all" ? "No assignments match your filters" : "No assignments yet"}
+            {filterSubject !== "all" ? "No assignments for this subject" : "No assignments yet"}
           </h3>
           <p className="mt-1 text-sm">
-            {filterStatus !== "all" || filterSubject !== "all"
-              ? "Try adjusting the filters above."
+            {filterSubject !== "all"
+              ? "Try selecting a different subject above."
               : "Add your first assignment to stay on top of deadlines."}
           </p>
         </div>
