@@ -151,7 +151,7 @@ function StudyMode({ cards, onUpdateCard }: {
   const reviewed = pos;
 
   const advance = (result: "got" | "missed") => {
-    if (!card) return;
+    if (!card || animDir) return;
     setAnimDir(result);
 
     const easeUp: Record<string, "easy" | "medium" | "hard"> = { hard: "medium", medium: "easy", easy: "easy" };
@@ -166,24 +166,18 @@ function StudyMode({ cards, onUpdateCard }: {
       setAnimDir(null);
       setFlipped(false);
       if (result === "missed") {
-        // Move missed card to end of remaining queue
+        // Re-queue the missed card at the end. The index stays put so the next
+        // card slides in; if the last card was missed it is reviewed again.
         setQueue((q) => {
           const next = [...q];
           const [missed] = next.splice(pos, 1);
           next.push({ ...missed, difficulty: newDifficulty });
           return next;
         });
-        // pos stays same (next card slides in), but if at end, done
-        setPos((p) => {
-          const afterSplice = pos < queue.length - 1 ? p : p - 1;
-          return afterSplice;
-        });
+      } else if (pos + 1 >= queue.length) {
+        setDone(true);
       } else {
-        if (pos + 1 >= queue.length) {
-          setDone(true);
-        } else {
-          setPos((p) => p + 1);
-        }
+        setPos((p) => p + 1);
       }
     }, 300);
   };

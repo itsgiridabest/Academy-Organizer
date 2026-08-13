@@ -11,6 +11,29 @@ import {
 } from "@workspace/api-zod";
 import { getAiClient } from "../lib/openrouter";
 
+// Model responses are not guaranteed to be well-formed JSON. Coerce the
+// output into a list of valid { front, back } cards instead of throwing.
+function parseGeneratedCards(text: string): { front: string; back: string }[] {
+  const cards: { front: string; back: string }[] = [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return cards;
+  }
+  if (!Array.isArray(parsed)) return cards;
+
+  for (const item of parsed) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as Record<string, unknown>;
+    if (typeof record.front !== "string" || typeof record.back !== "string") continue;
+    const front = record.front.trim();
+    const back = record.back.trim();
+    if (front && back) cards.push({ front, back });
+  }
+  return cards;
+}
+
 const router = Router();
 
 router.get("/flashcards", async (req, res) => {
@@ -72,12 +95,7 @@ Return ONLY the JSON array, no other text.`,
   });
 
   const text = response.choices[0]?.message?.content ?? "[]";
-  let cards: { front: string; back: string }[] = [];
-  try {
-    cards = JSON.parse(text);
-  } catch {
-    cards = [];
-  }
+  const cards = parseGeneratedCards(text);
 
   const inserted = await Promise.all(
     cards.map(async (card) => {

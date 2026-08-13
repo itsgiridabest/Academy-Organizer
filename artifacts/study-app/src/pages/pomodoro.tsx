@@ -144,21 +144,23 @@ export default function Pomodoro() {
   }, [mode, sessionsCompleted, subjectId, logSession, switchMode, toast]);
 
   useEffect(() => {
-    if (isRunning) {
-      intervalRef.current = setInterval(() => {
-        setTimeLeft((t) => {
-          if (t <= 1) {
-            handleComplete();
-            return 0;
-          }
-          return t - 1;
-        });
-      }, 1000);
-    } else if (intervalRef.current) {
-      clearInterval(intervalRef.current);
+    if (!isRunning) return;
+    intervalRef.current = setInterval(() => {
+      setTimeLeft((t) => Math.max(0, t - 1));
+    }, 1000);
+    return () => {
+      if (intervalRef.current) clearInterval(intervalRef.current);
+    };
+  }, [isRunning]);
+
+  // Complete the session once the countdown hits zero. This lives in its own
+  // effect so completion side effects (logging, toasts, mode switch) never run
+  // inside a setState updater, which React may invoke more than once.
+  useEffect(() => {
+    if (isRunning && timeLeft === 0) {
+      handleComplete();
     }
-    return () => { if (intervalRef.current) clearInterval(intervalRef.current); };
-  }, [isRunning, handleComplete]);
+  }, [isRunning, timeLeft, handleComplete]);
 
   const toggle = () => setIsRunning((r) => !r);
   const reset = () => {

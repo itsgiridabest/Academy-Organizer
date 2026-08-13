@@ -2,7 +2,7 @@ import { Router } from "express";
 import { db, chatMessagesTable, flashcardsTable, subjectsTable } from "@workspace/db";
 import { AiChatBody, ExamPrepBody } from "@workspace/api-zod";
 import { getAiClient } from "../lib/openrouter";
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 
 const router = Router();
 
@@ -10,11 +10,16 @@ router.post("/ai/chat", async (req, res) => {
   const body = AiChatBody.parse(req.body);
   const { client, model } = getAiClient();
 
-  const history = await db
-    .select()
-    .from(chatMessagesTable)
-    .orderBy(chatMessagesTable.createdAt)
-    .limit(20);
+  // Keep the most recent messages for context (newest first, then reversed
+  // back to chronological order). Ordering ascending + limit would keep the
+  // oldest messages instead and the context would never update.
+  const history = (
+    await db
+      .select()
+      .from(chatMessagesTable)
+      .orderBy(desc(chatMessagesTable.createdAt))
+      .limit(20)
+  ).reverse();
 
   const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
     {

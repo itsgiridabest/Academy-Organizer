@@ -100,9 +100,9 @@ router.delete("/notes/:id", async (req, res) => {
 
 router.post("/notes/:id/summarize", async (req, res) => {
   const { id } = SummarizeNoteParams.parse({ id: Number(req.params.id) });
-  const { client, model } = getAiClient();
   const [note] = await db.select().from(notesTable).where(eq(notesTable.id, id));
   if (!note) return res.status(404).json({ error: "Not found" });
+  const { client, model } = getAiClient();
 
   const response = await client.chat.completions.create({
     model,

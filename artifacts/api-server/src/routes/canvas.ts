@@ -44,7 +44,9 @@ async function canvasFetch(
   path: string,
 ): Promise<{ data: unknown[]; nextUrl: string | null }> {
   const base = canvasUrl.replace(/\/$/, "");
-  const url = `${base}/api/v1/${path}`;
+  // `path` may be a relative API path (first request) or an absolute URL
+  // returned in the Canvas `Link` pagination header (subsequent requests).
+  const url = path.startsWith("http") ? path : `${base}/api/v1/${path}`;
 
   const res = await fetch(url, {
     headers: {
@@ -88,9 +90,8 @@ async function fetchAllPages(
     const { data, nextUrl } = await canvasFetch(canvasUrl, token, currentPath);
     results.push(...data);
     if (!nextUrl) break;
-    // Extract path from full URL for next request
-    const parsed = new URL(nextUrl);
-    currentPath = parsed.pathname + parsed.search;
+    // Pass the absolute next-page URL straight through.
+    currentPath = nextUrl;
   }
 
   return results;
