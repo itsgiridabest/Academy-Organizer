@@ -24,6 +24,7 @@ import type {
   ChatMessage,
   CreateAssignmentBody,
   CreateFlashcardBody,
+  CreateGpaCourseBody,
   CreateNoteBody,
   CreateStudySessionBody,
   CreateSubjectBody,
@@ -32,17 +33,21 @@ import type {
   ExamPrepResponse,
   Flashcard,
   GenerateFlashcardsBody,
+  GpaCourse,
   HealthStatus,
   ListAssignmentsParams,
   ListFlashcardsParams,
   ListNotesParams,
   ListStudySessionsParams,
   Note,
+  Settings,
   StudySession,
   Subject,
   SubjectStudyStat,
   UpdateAssignmentBody,
   UpdateFlashcardBody,
+  UpdateGpaCourseBody,
+  UpdateSettingsBody,
 } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
@@ -2671,3 +2676,494 @@ export function useGetStudyStats<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get user settings
+ */
+export const getGetSettingsUrl = () => {
+  return `/api/settings`;
+};
+
+export const getSettings = async (options?: RequestInit): Promise<Settings> => {
+  return customFetch<Settings>(getGetSettingsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSettingsQueryKey = () => {
+  return [`/api/settings`] as const;
+};
+
+export const getGetSettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSettings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSettings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSettingsQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSettings>>> = ({
+    signal,
+  }) => getSettings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSettings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSettingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSettings>>
+>;
+export type GetSettingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get user settings
+ */
+
+export function useGetSettings<
+  TData = Awaited<ReturnType<typeof getSettings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSettings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSettingsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update user settings
+ */
+export const getUpdateSettingsUrl = () => {
+  return `/api/settings`;
+};
+
+export const updateSettings = async (
+  updateSettingsBody: UpdateSettingsBody,
+  options?: RequestInit,
+): Promise<Settings> => {
+  return customFetch<Settings>(getUpdateSettingsUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateSettingsBody),
+  });
+};
+
+export const getUpdateSettingsMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSettings>>,
+    TError,
+    { data: BodyType<UpdateSettingsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateSettings>>,
+  TError,
+  { data: BodyType<UpdateSettingsBody> },
+  TContext
+> => {
+  const mutationKey = ["updateSettings"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateSettings>>,
+    { data: BodyType<UpdateSettingsBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateSettings(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateSettingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateSettings>>
+>;
+export type UpdateSettingsMutationBody = BodyType<UpdateSettingsBody>;
+export type UpdateSettingsMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update user settings
+ */
+export const useUpdateSettings = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSettings>>,
+    TError,
+    { data: BodyType<UpdateSettingsBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateSettings>>,
+  TError,
+  { data: BodyType<UpdateSettingsBody> },
+  TContext
+> => {
+  return useMutation(getUpdateSettingsMutationOptions(options));
+};
+
+/**
+ * @summary List GPA courses
+ */
+export const getListGpaCoursesUrl = () => {
+  return `/api/gpa-courses`;
+};
+
+export const listGpaCourses = async (
+  options?: RequestInit,
+): Promise<GpaCourse[]> => {
+  return customFetch<GpaCourse[]>(getListGpaCoursesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListGpaCoursesQueryKey = () => {
+  return [`/api/gpa-courses`] as const;
+};
+
+export const getListGpaCoursesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listGpaCourses>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listGpaCourses>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListGpaCoursesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listGpaCourses>>> = ({
+    signal,
+  }) => listGpaCourses({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listGpaCourses>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListGpaCoursesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listGpaCourses>>
+>;
+export type ListGpaCoursesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List GPA courses
+ */
+
+export function useListGpaCourses<
+  TData = Awaited<ReturnType<typeof listGpaCourses>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listGpaCourses>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListGpaCoursesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a GPA course
+ */
+export const getCreateGpaCourseUrl = () => {
+  return `/api/gpa-courses`;
+};
+
+export const createGpaCourse = async (
+  createGpaCourseBody: CreateGpaCourseBody,
+  options?: RequestInit,
+): Promise<GpaCourse> => {
+  return customFetch<GpaCourse>(getCreateGpaCourseUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createGpaCourseBody),
+  });
+};
+
+export const getCreateGpaCourseMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createGpaCourse>>,
+    TError,
+    { data: BodyType<CreateGpaCourseBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createGpaCourse>>,
+  TError,
+  { data: BodyType<CreateGpaCourseBody> },
+  TContext
+> => {
+  const mutationKey = ["createGpaCourse"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createGpaCourse>>,
+    { data: BodyType<CreateGpaCourseBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createGpaCourse(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateGpaCourseMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createGpaCourse>>
+>;
+export type CreateGpaCourseMutationBody = BodyType<CreateGpaCourseBody>;
+export type CreateGpaCourseMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a GPA course
+ */
+export const useCreateGpaCourse = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createGpaCourse>>,
+    TError,
+    { data: BodyType<CreateGpaCourseBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createGpaCourse>>,
+  TError,
+  { data: BodyType<CreateGpaCourseBody> },
+  TContext
+> => {
+  return useMutation(getCreateGpaCourseMutationOptions(options));
+};
+
+/**
+ * @summary Update a GPA course
+ */
+export const getUpdateGpaCourseUrl = (id: number) => {
+  return `/api/gpa-courses/${id}`;
+};
+
+export const updateGpaCourse = async (
+  id: number,
+  updateGpaCourseBody: UpdateGpaCourseBody,
+  options?: RequestInit,
+): Promise<GpaCourse> => {
+  return customFetch<GpaCourse>(getUpdateGpaCourseUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateGpaCourseBody),
+  });
+};
+
+export const getUpdateGpaCourseMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateGpaCourse>>,
+    TError,
+    { id: number; data: BodyType<UpdateGpaCourseBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateGpaCourse>>,
+  TError,
+  { id: number; data: BodyType<UpdateGpaCourseBody> },
+  TContext
+> => {
+  const mutationKey = ["updateGpaCourse"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateGpaCourse>>,
+    { id: number; data: BodyType<UpdateGpaCourseBody> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateGpaCourse(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateGpaCourseMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateGpaCourse>>
+>;
+export type UpdateGpaCourseMutationBody = BodyType<UpdateGpaCourseBody>;
+export type UpdateGpaCourseMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update a GPA course
+ */
+export const useUpdateGpaCourse = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateGpaCourse>>,
+    TError,
+    { id: number; data: BodyType<UpdateGpaCourseBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateGpaCourse>>,
+  TError,
+  { id: number; data: BodyType<UpdateGpaCourseBody> },
+  TContext
+> => {
+  return useMutation(getUpdateGpaCourseMutationOptions(options));
+};
+
+/**
+ * @summary Delete a GPA course
+ */
+export const getDeleteGpaCourseUrl = (id: number) => {
+  return `/api/gpa-courses/${id}`;
+};
+
+export const deleteGpaCourse = async (
+  id: number,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteGpaCourseUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteGpaCourseMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteGpaCourse>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteGpaCourse>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  const mutationKey = ["deleteGpaCourse"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteGpaCourse>>,
+    { id: number }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteGpaCourse(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteGpaCourseMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteGpaCourse>>
+>;
+
+export type DeleteGpaCourseMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a GPA course
+ */
+export const useDeleteGpaCourse = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteGpaCourse>>,
+    TError,
+    { id: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteGpaCourse>>,
+  TError,
+  { id: number },
+  TContext
+> => {
+  return useMutation(getDeleteGpaCourseMutationOptions(options));
+};

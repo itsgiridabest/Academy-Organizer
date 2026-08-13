@@ -8,6 +8,8 @@ import aiRouter from "./ai";
 import studySessionsRouter from "./studySessions";
 import dashboardRouter from "./dashboard";
 import canvasRouter from "./canvas";
+import settingsRouter from "./settings";
+import gpaCoursesRouter from "./gpaCourses";
 
 const router: IRouter = Router();
 
@@ -20,5 +22,7 @@ router.use(aiRouter);
 router.use(studySessionsRouter);
 router.use(dashboardRouter);
 router.use(canvasRouter);
+router.use(settingsRouter);
+router.use(gpaCoursesRouter);
 
 export default router;

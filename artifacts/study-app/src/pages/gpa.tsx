@@ -1,5 +1,15 @@
-import { useState, useEffect, useMemo } from "react";
-import { useListSubjects, useListAssignments } from "@workspace/api-client-react";
+import { useState, useMemo } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import {
+  useListSubjects,
+  useListAssignments,
+  useListGpaCourses,
+  useCreateGpaCourse,
+  useUpdateGpaCourse,
+  useDeleteGpaCourse,
+  getListGpaCoursesQueryKey,
+  type GpaCourse,
+} from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,23 +37,12 @@ const COURSE_TYPES = [
   { value: "ap", label: "AP / IB", bonus: 1.0 },
 ];
 
-type CourseEntry = {
-  id: string;
-  name: string;
-  grade: string;
-  credits: number;
-  type: "regular" | "honors" | "ap";
-  semester: string;
-};
-
 type Semester = { id: string; label: string };
 
 const DEFAULT_SEMESTERS: Semester[] = [
   { id: "s1", label: "Semester 1" },
   { id: "s2", label: "Semester 2" },
 ];
-
-const STORAGE_KEY = "studyforgiri_gpa_data";
 
 function gradeColor(letter: string) {
   const pts = LETTER_GRADES[letter] ?? 0;
@@ -62,7 +61,7 @@ function gpaColor(gpa: number) {
   return "text-red-400";
 }
 
-function calcGPA(courses: CourseEntry[]) {
+function calcGPA(courses: GpaCourse[]) {
   const valid = courses.filter((c) => c.grade && c.credits > 0 && LETTER_GRADES[c.grade] !== undefined);
   if (!valid.length) return { weighted: null, unweighted: null };
 
@@ -112,8 +111,8 @@ function GPARing({ gpa, max, label }: { gpa: number | null; max: number; label: 
 
 // ─── Course Row ──────────────────────────────────────────────────────────────
 function CourseRow({ course, onUpdate, onDelete }: {
-  course: CourseEntry;
-  onUpdate: (updates: Partial<CourseEntry>) => void;
+  course: GpaCourse;
+  onUpdate: (updates: Partial<GpaCourse>) => void;
   onDelete: () => void;
 }) {
   const col = course.grade ? gradeColor(course.grade) : null;
@@ -145,7 +144,7 @@ function CourseRow({ course, onUpdate, onDelete }: {
         onChange={(e) => onUpdate({ credits: Math.max(0.5, Number(e.target.value)) })}
         className="h-8 text-sm text-center"
       />
-      <Select value={course.type} onValueChange={(v) => onUpdate({ type: v as CourseEntry["type"] })}>
+      <Select value={course.type} onValueChange={(v) => onUpdate({ type: v as GpaCourse["type"] })}>
         <SelectTrigger className="h-8 text-xs">
           <SelectValue />
         </SelectTrigger>
@@ -247,26 +246,29 @@ function AssignmentGrades() {
 
 // ─── Main Page ───────────────────────────────────────────────────────────────
 export default function GPACalculator() {
+  const queryClient = useQueryClient();
   const [semesters] = useState<Semester[]>(DEFAULT_SEMESTERS);
   const [activeSemester, setActiveSemester] = useState("s1");
-  const [courses, setCourses] = useState<CourseEntry[]>([]);
   const [addOpen, setAddOpen] = useState(false);
   const [newName, setNewName] = useState("");
   const [newGrade, setNewGrade] = useState("A");
   const [newCredits, setNewCredits] = useState("1");
   const [newType, setNewType] = useState("regular");
 
-  // Persist to localStorage
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setCourses(JSON.parse(raw));
-    } catch {}
-  }, []);
+  const { data: courses = [] } = useListGpaCourses();
 
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(courses));
-  }, [courses]);
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: getListGpaCoursesQueryKey() });
+
+  const { mutate: createCourse } = useCreateGpaCourse({
+    mutation: { onSuccess: () => invalidate() },
+  });
+  const { mutate: updateCourseMutation } = useUpdateGpaCourse({
+    mutation: { onSuccess: () => invalidate() },
+  });
+  const { mutate: deleteCourseMutation } = useDeleteGpaCourse({
+    mutation: { onSuccess: () => invalidate() },
+  });
 
   const semesterCourses = courses.filter((c) => c.semester === activeSemester);
   const allGPA = calcGPA(courses);
@@ -274,25 +276,23 @@ export default function GPACalculator() {
 
   const addCourse = () => {
     if (!newName.trim()) return;
-    setCourses((prev) => [
-      ...prev,
-      {
-        id: crypto.randomUUID(),
+    createCourse({
+      data: {
         name: newName.trim(),
         grade: newGrade,
         credits: Number(newCredits),
-        type: newType as CourseEntry["type"],
+        type: newType as GpaCourse["type"],
         semester: activeSemester,
       },
-    ]);
+    });
     setNewName(""); setNewGrade("A"); setNewCredits("1"); setNewType("regular");
     setAddOpen(false);
   };
 
-  const updateCourse = (id: string, updates: Partial<CourseEntry>) =>
-    setCourses((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
+  const updateCourse = (id: number, updates: Partial<GpaCourse>) =>
+    updateCourseMutation({ id, data: updates });
 
-  const deleteCourse = (id: string) => setCourses((prev) => prev.filter((c) => c.id !== id));
+  const deleteCourse = (id: number) => deleteCourseMutation({ id });
 
   const honorBadge = (type: string) => {
     if (type === "honors") return <Badge variant="outline" className="text-[9px] px-1 py-0 text-violet-400 border-violet-500/30">H</Badge>;

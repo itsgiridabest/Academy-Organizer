@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { useSettings } from "@/components/settings-context";
 
 export interface BackgroundPreset {
   id: string;
@@ -66,23 +67,12 @@ interface BackgroundContextValue {
 const BackgroundContext = createContext<BackgroundContextValue | null>(null);
 
 export function BackgroundProvider({ children }: { children: ReactNode }) {
-  const [background, setBackgroundState] = useState<BackgroundPreset>(() => {
-    if (typeof window === "undefined") return PRESETS[0];
-    const saved = window.localStorage.getItem("dashboard-bg");
-    if (saved) {
-      const found = PRESETS.find((p) => p.id === saved);
-      if (found) return found;
-    }
-    return PRESETS[0];
-  });
+  const { settings, setBackground: setBackgroundId } = useSettings();
 
-  useEffect(() => {
-    window.localStorage.setItem("dashboard-bg", background.id);
-  }, [background]);
+  const background =
+    PRESETS.find((p) => p.id === settings.background) ?? PRESETS[0];
 
-  const setBackground = (preset: BackgroundPreset) => {
-    setBackgroundState(preset);
-  };
+  const setBackground = (preset: BackgroundPreset) => setBackgroundId(preset.id);
 
   return (
     <BackgroundContext.Provider value={{ background, setBackground }}>

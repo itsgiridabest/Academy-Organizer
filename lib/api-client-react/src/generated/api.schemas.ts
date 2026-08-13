@@ -275,6 +275,135 @@ export interface SubjectStudyStat {
   totalMinutes: number;
 }
 
+export type SettingsDashboardStyle =
+  (typeof SettingsDashboardStyle)[keyof typeof SettingsDashboardStyle];
+
+export const SettingsDashboardStyle = {
+  default: "default",
+  compact: "compact",
+  focus: "focus",
+  wide: "wide",
+} as const;
+
+export type SettingsTheme = (typeof SettingsTheme)[keyof typeof SettingsTheme];
+
+export const SettingsTheme = {
+  light: "light",
+  dark: "dark",
+} as const;
+
+export type SettingsTextColor =
+  (typeof SettingsTextColor)[keyof typeof SettingsTextColor];
+
+export const SettingsTextColor = {
+  default: "default",
+  ocean: "ocean",
+  forest: "forest",
+  berry: "berry",
+  ember: "ember",
+  slate: "slate",
+} as const;
+
+export interface Settings {
+  canvasUrl: string;
+  canvasToken: string;
+  dashboardStyle: SettingsDashboardStyle;
+  theme: SettingsTheme;
+  textColor: SettingsTextColor;
+  background: string;
+}
+
+export type UpdateSettingsBodyDashboardStyle =
+  (typeof UpdateSettingsBodyDashboardStyle)[keyof typeof UpdateSettingsBodyDashboardStyle];
+
+export const UpdateSettingsBodyDashboardStyle = {
+  default: "default",
+  compact: "compact",
+  focus: "focus",
+  wide: "wide",
+} as const;
+
+export type UpdateSettingsBodyTheme =
+  (typeof UpdateSettingsBodyTheme)[keyof typeof UpdateSettingsBodyTheme];
+
+export const UpdateSettingsBodyTheme = {
+  light: "light",
+  dark: "dark",
+} as const;
+
+export type UpdateSettingsBodyTextColor =
+  (typeof UpdateSettingsBodyTextColor)[keyof typeof UpdateSettingsBodyTextColor];
+
+export const UpdateSettingsBodyTextColor = {
+  default: "default",
+  ocean: "ocean",
+  forest: "forest",
+  berry: "berry",
+  ember: "ember",
+  slate: "slate",
+} as const;
+
+export interface UpdateSettingsBody {
+  canvasUrl: string;
+  canvasToken: string;
+  dashboardStyle: UpdateSettingsBodyDashboardStyle;
+  theme: UpdateSettingsBodyTheme;
+  textColor: UpdateSettingsBodyTextColor;
+  background: string;
+}
+
+export type GpaCourseType = (typeof GpaCourseType)[keyof typeof GpaCourseType];
+
+export const GpaCourseType = {
+  regular: "regular",
+  honors: "honors",
+  ap: "ap",
+} as const;
+
+export interface GpaCourse {
+  id: number;
+  name: string;
+  grade: string;
+  credits: number;
+  type: GpaCourseType;
+  semester: string;
+  createdAt: string;
+}
+
+export type CreateGpaCourseBodyType =
+  (typeof CreateGpaCourseBodyType)[keyof typeof CreateGpaCourseBodyType];
+
+export const CreateGpaCourseBodyType = {
+  regular: "regular",
+  honors: "honors",
+  ap: "ap",
+} as const;
+
+export interface CreateGpaCourseBody {
+  name: string;
+  grade: string;
+  credits: number;
+  type: CreateGpaCourseBodyType;
+  semester: string;
+}
+
+export type UpdateGpaCourseBodyType =
+  (typeof UpdateGpaCourseBodyType)[keyof typeof UpdateGpaCourseBodyType];
+
+export const UpdateGpaCourseBodyType = {
+  regular: "regular",
+  honors: "honors",
+  ap: "ap",
+} as const;
+
+export interface UpdateGpaCourseBody {
+  name?: string;
+  grade?: string;
+  credits?: number;
+  type?: UpdateGpaCourseBodyType;
+  semester?: string;
+}
+
 export type ListAssignmentsParams = {
   subjectId?: number;
   status?: ListAssignmentsStatus;

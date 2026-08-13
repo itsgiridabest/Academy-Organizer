@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useEffect, useCallback, type ReactNode, type CSSProperties } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode, type CSSProperties } from "react";
+import { getSettings, updateSettings } from "@workspace/api-client-react";
 
 export type DashboardStyle = "default" | "compact" | "focus" | "wide";
 export type ThemeMode = "light" | "dark";
@@ -48,6 +49,7 @@ export interface Settings {
   dashboardStyle: DashboardStyle;
   theme: ThemeMode;
   textColor: TextColorId;
+  background: string;
 }
 
 const DEFAULTS: Settings = {
@@ -56,6 +58,7 @@ const DEFAULTS: Settings = {
   dashboardStyle: "default",
   theme: "light",
   textColor: "default",
+  background: "none",
 };
 
 interface SettingsContextValue {
@@ -65,6 +68,7 @@ interface SettingsContextValue {
   setDashboardStyle: (style: DashboardStyle) => void;
   setTheme: (theme: ThemeMode) => void;
   setTextColor: (textColor: TextColorId) => void;
+  setBackground: (background: string) => void;
 }
 
 const SettingsContext = createContext<SettingsContextValue | undefined>(undefined);
@@ -85,6 +89,32 @@ function isValidTextColor(value: unknown): value is TextColorId {
   return TEXT_COLOR_PRESETS.some((p) => p.id === value);
 }
 
+function isValidDashboardStyle(value: unknown): value is DashboardStyle {
+  return value === "default" || value === "compact" || value === "focus" || value === "wide";
+}
+
+function sanitizeSettings(raw: unknown): Settings | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  if (
+    typeof r.canvasUrl !== "string" ||
+    typeof r.canvasToken !== "string" ||
+    !isValidDashboardStyle(r.dashboardStyle) ||
+    !isValidTheme(r.theme) ||
+    !isValidTextColor(r.textColor)
+  ) {
+    return null;
+  }
+  return {
+    canvasUrl: r.canvasUrl,
+    canvasToken: r.canvasToken,
+    dashboardStyle: r.dashboardStyle,
+    theme: r.theme,
+    textColor: r.textColor,
+    background: typeof r.background === "string" ? r.background : "none",
+  };
+}
+
 function loadSettings(): Settings {
   if (typeof window === "undefined") return { ...DEFAULTS };
 
@@ -99,24 +129,13 @@ function loadSettings(): Settings {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        canvasUrl: typeof parsed.canvasUrl === "string" ? parsed.canvasUrl : DEFAULTS.canvasUrl,
-        canvasToken: typeof parsed.canvasToken === "string" ? parsed.canvasToken : DEFAULTS.canvasToken,
-        dashboardStyle:
-          parsed.dashboardStyle === "default" ||
-          parsed.dashboardStyle === "compact" ||
-          parsed.dashboardStyle === "focus" ||
-          parsed.dashboardStyle === "wide"
-            ? parsed.dashboardStyle
-            : DEFAULTS.dashboardStyle,
-        theme: isValidTheme(parsed.theme)
-          ? parsed.theme
-          : (legacyTheme ?? getSystemTheme()),
-        textColor: isValidTextColor(parsed.textColor)
-          ? parsed.textColor
-          : DEFAULTS.textColor,
-      };
+      const parsed = sanitizeSettings(JSON.parse(raw));
+      if (parsed) {
+        return {
+          ...parsed,
+          theme: isValidTheme(parsed.theme) ? parsed.theme : (legacyTheme ?? getSystemTheme()),
+        };
+      }
     }
   } catch {
     // corrupted data, fall back to defaults
@@ -124,58 +143,108 @@ function loadSettings(): Settings {
   return { ...DEFAULTS, theme: legacyTheme ?? getSystemTheme() };
 }
 
-function saveSettings(settings: Settings) {
+function saveToLocalStorage(settings: Settings) {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // ignore (private mode / storage unavailable)
+  }
 }
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettingsState] = useState<Settings>(loadSettings);
+  const settingsRef = useRef(settings);
+  // Tracks whether the user has made a change before the initial server read resolves.
+  const dirtyRef = useRef(false);
 
-  // Re-load from localStorage on mount (handles page refresh and other tabs)
-  useEffect(() => {
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === STORAGE_KEY) {
-        setSettingsState(loadSettings());
-      }
-    };
-    window.addEventListener("storage", handleStorage);
-    // Always reload on mount to pick up any external changes
-    setSettingsState(loadSettings());
-    return () => window.removeEventListener("storage", handleStorage);
+  const applySettings = useCallback((next: Settings) => {
+    settingsRef.current = next;
+    setSettingsState(next);
   }, []);
 
-  const updateSettings = useCallback((patch: Partial<Settings>) => {
-    setSettingsState((prev) => {
-      const next = { ...prev, ...patch };
-      saveSettings(next);
-      return next;
+  const persist = useCallback((next: Settings) => {
+    saveToLocalStorage(next);
+    // Fire-and-forget: the DB is the source of truth, but localStorage keeps
+    // the UI working instantly (and offline) if the API is unreachable.
+    updateSettings(next).catch(() => {
+      // API unavailable — the value remains cached in localStorage.
     });
   }, []);
 
+  // Hydrate from the database once on mount.
+  useEffect(() => {
+    let cancelled = false;
+    getSettings()
+      .then((remote) => {
+        if (cancelled) return;
+        const clean = sanitizeSettings(remote);
+        if (!clean) return;
+        if (dirtyRef.current) {
+          // User already changed settings locally; push those up instead.
+          persist(settingsRef.current);
+          return;
+        }
+        applySettings(clean);
+        saveToLocalStorage(clean);
+      })
+      .catch(() => {
+        // API unavailable — keep the localStorage/defaults value.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [applySettings, persist]);
+
+  // Keep other tabs in sync via localStorage (best-effort).
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) {
+        applySettings(loadSettings());
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
+  }, [applySettings]);
+
+  const updateSettingsState = useCallback(
+    (patch: Partial<Settings>) => {
+      const next = { ...settingsRef.current, ...patch };
+      dirtyRef.current = true;
+      applySettings(next);
+      persist(next);
+    },
+    [applySettings, persist],
+  );
+
   const setCanvasCredentials = useCallback(
-    (canvasUrl: string, canvasToken: string) => updateSettings({ canvasUrl, canvasToken }),
-    [updateSettings],
+    (canvasUrl: string, canvasToken: string) => updateSettingsState({ canvasUrl, canvasToken }),
+    [updateSettingsState],
   );
 
   const clearCanvasCredentials = useCallback(
-    () => updateSettings({ canvasUrl: "", canvasToken: "" }),
-    [updateSettings],
+    () => updateSettingsState({ canvasUrl: "", canvasToken: "" }),
+    [updateSettingsState],
   );
 
   const setDashboardStyle = useCallback(
-    (dashboardStyle: DashboardStyle) => updateSettings({ dashboardStyle }),
-    [updateSettings],
+    (dashboardStyle: DashboardStyle) => updateSettingsState({ dashboardStyle }),
+    [updateSettingsState],
   );
 
   const setTheme = useCallback(
-    (theme: ThemeMode) => updateSettings({ theme }),
-    [updateSettings],
+    (theme: ThemeMode) => updateSettingsState({ theme }),
+    [updateSettingsState],
   );
 
   const setTextColor = useCallback(
-    (textColor: TextColorId) => updateSettings({ textColor }),
-    [updateSettings],
+    (textColor: TextColorId) => updateSettingsState({ textColor }),
+    [updateSettingsState],
+  );
+
+  const setBackground = useCallback(
+    (background: string) => updateSettingsState({ background }),
+    [updateSettingsState],
   );
 
   return (
@@ -187,6 +256,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setDashboardStyle,
         setTheme,
         setTextColor,
+        setBackground,
       }}
     >
       {children}

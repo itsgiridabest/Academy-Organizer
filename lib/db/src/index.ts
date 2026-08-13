@@ -114,6 +114,27 @@ async function ensureSchema() {
       created_at timestamp NOT NULL DEFAULT now()
     );
 
+    CREATE TABLE IF NOT EXISTS settings (
+      id serial PRIMARY KEY,
+      canvas_url text NOT NULL DEFAULT '',
+      canvas_token text NOT NULL DEFAULT '',
+      dashboard_style text NOT NULL DEFAULT 'default',
+      theme text NOT NULL DEFAULT 'light',
+      text_color text NOT NULL DEFAULT 'default',
+      background text NOT NULL DEFAULT 'none',
+      updated_at timestamp NOT NULL DEFAULT now()
+    );
+
+    CREATE TABLE IF NOT EXISTS gpa_courses (
+      id serial PRIMARY KEY,
+      name text NOT NULL,
+      grade text NOT NULL,
+      credits real NOT NULL DEFAULT 1,
+      type text NOT NULL DEFAULT 'regular',
+      semester text NOT NULL DEFAULT 's1',
+      created_at timestamp NOT NULL DEFAULT now()
+    );
+
     ALTER TABLE subjects ADD COLUMN IF NOT EXISTS name text;
     ALTER TABLE subjects ADD COLUMN IF NOT EXISTS color text;
     ALTER TABLE subjects ADD COLUMN IF NOT EXISTS teacher text;
@@ -152,6 +173,21 @@ async function ensureSchema() {
     ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS role text;
     ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS content text;
     ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS created_at timestamp NOT NULL DEFAULT now();
+
+    ALTER TABLE settings ADD COLUMN IF NOT EXISTS canvas_url text NOT NULL DEFAULT '';
+    ALTER TABLE settings ADD COLUMN IF NOT EXISTS canvas_token text NOT NULL DEFAULT '';
+    ALTER TABLE settings ADD COLUMN IF NOT EXISTS dashboard_style text NOT NULL DEFAULT 'default';
+    ALTER TABLE settings ADD COLUMN IF NOT EXISTS theme text NOT NULL DEFAULT 'light';
+    ALTER TABLE settings ADD COLUMN IF NOT EXISTS text_color text NOT NULL DEFAULT 'default';
+    ALTER TABLE settings ADD COLUMN IF NOT EXISTS background text NOT NULL DEFAULT 'none';
+    ALTER TABLE settings ADD COLUMN IF NOT EXISTS updated_at timestamp NOT NULL DEFAULT now();
+
+    ALTER TABLE gpa_courses ADD COLUMN IF NOT EXISTS name text;
+    ALTER TABLE gpa_courses ADD COLUMN IF NOT EXISTS grade text;
+    ALTER TABLE gpa_courses ADD COLUMN IF NOT EXISTS credits real NOT NULL DEFAULT 1;
+    ALTER TABLE gpa_courses ADD COLUMN IF NOT EXISTS type text NOT NULL DEFAULT 'regular';
+    ALTER TABLE gpa_courses ADD COLUMN IF NOT EXISTS semester text NOT NULL DEFAULT 's1';
+    ALTER TABLE gpa_courses ADD COLUMN IF NOT EXISTS created_at timestamp NOT NULL DEFAULT now();
   `);
 }
 

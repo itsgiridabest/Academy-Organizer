@@ -1,0 +1,15 @@
+import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+
+// Single-user app: one row (id = 1) holds all user preferences.
+export const settingsTable = pgTable("settings", {
+  id: serial("id").primaryKey(),
+  canvasUrl: text("canvas_url").notNull().default(""),
+  canvasToken: text("canvas_token").notNull().default(""),
+  dashboardStyle: text("dashboard_style").notNull().default("default"),
+  theme: text("theme").notNull().default("light"),
+  textColor: text("text_color").notNull().default("default"),
+  background: text("background").notNull().default("none"),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export type SettingsRow = typeof settingsTable.$inferSelect;

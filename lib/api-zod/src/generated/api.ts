@@ -569,3 +569,114 @@ export const GetStudyStatsResponseItem = zod.object({
   totalMinutes: zod.number(),
 });
 export const GetStudyStatsResponse = zod.array(GetStudyStatsResponseItem);
+
+/**
+ * @summary Get user settings
+ */
+export const GetSettingsResponse = zod.object({
+  canvasUrl: zod.string(),
+  canvasToken: zod.string(),
+  dashboardStyle: zod.enum(["default", "compact", "focus", "wide"]),
+  theme: zod.enum(["light", "dark"]),
+  textColor: zod.enum([
+    "default",
+    "ocean",
+    "forest",
+    "berry",
+    "ember",
+    "slate",
+  ]),
+  background: zod.string(),
+});
+
+/**
+ * @summary Update user settings
+ */
+export const UpdateSettingsBody = zod.object({
+  canvasUrl: zod.string(),
+  canvasToken: zod.string(),
+  dashboardStyle: zod.enum(["default", "compact", "focus", "wide"]),
+  theme: zod.enum(["light", "dark"]),
+  textColor: zod.enum([
+    "default",
+    "ocean",
+    "forest",
+    "berry",
+    "ember",
+    "slate",
+  ]),
+  background: zod.string(),
+});
+
+export const UpdateSettingsResponse = zod.object({
+  canvasUrl: zod.string(),
+  canvasToken: zod.string(),
+  dashboardStyle: zod.enum(["default", "compact", "focus", "wide"]),
+  theme: zod.enum(["light", "dark"]),
+  textColor: zod.enum([
+    "default",
+    "ocean",
+    "forest",
+    "berry",
+    "ember",
+    "slate",
+  ]),
+  background: zod.string(),
+});
+
+/**
+ * @summary List GPA courses
+ */
+export const ListGpaCoursesResponseItem = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  grade: zod.string(),
+  credits: zod.number(),
+  type: zod.enum(["regular", "honors", "ap"]),
+  semester: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+export const ListGpaCoursesResponse = zod.array(ListGpaCoursesResponseItem);
+
+/**
+ * @summary Create a GPA course
+ */
+export const CreateGpaCourseBody = zod.object({
+  name: zod.string(),
+  grade: zod.string(),
+  credits: zod.number(),
+  type: zod.enum(["regular", "honors", "ap"]),
+  semester: zod.string(),
+});
+
+/**
+ * @summary Update a GPA course
+ */
+export const UpdateGpaCourseParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const UpdateGpaCourseBody = zod.object({
+  name: zod.string().optional(),
+  grade: zod.string().optional(),
+  credits: zod.number().optional(),
+  type: zod.enum(["regular", "honors", "ap"]).optional(),
+  semester: zod.string().optional(),
+});
+
+export const UpdateGpaCourseResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  grade: zod.string(),
+  credits: zod.number(),
+  type: zod.enum(["regular", "honors", "ap"]),
+  semester: zod.string(),
+  createdAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Delete a GPA course
+ */
+export const DeleteGpaCourseParams = zod.object({
+  id: zod.coerce.number(),
+});

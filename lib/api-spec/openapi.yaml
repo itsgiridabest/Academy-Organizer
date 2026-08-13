@@ -24,6 +24,10 @@ tags:
     description: Study session tracking
   - name: dashboard
     description: Dashboard summaries
+  - name: settings
+    description: User preferences
+  - name: gpa-courses
+    description: GPA calculator courses
 
 paths:
   /healthz:
@@ -577,6 +581,108 @@ paths:
                 items:
                   $ref: "#/components/schemas/SubjectStudyStat"
 
+  # ── Settings ───────────────────────────────────────────────────────────────
+  /settings:
+    get:
+      operationId: getSettings
+      tags: [settings]
+      summary: Get user settings
+      responses:
+        "200":
+          description: User settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+    put:
+      operationId: updateSettings
+      tags: [settings]
+      summary: Update user settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSettingsBody"
+      responses:
+        "200":
+          description: Updated settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settings"
+
+  # ── GPA courses ────────────────────────────────────────────────────────────
+  /gpa-courses:
+    get:
+      operationId: listGpaCourses
+      tags: [gpa-courses]
+      summary: List GPA courses
+      responses:
+        "200":
+          description: List of GPA courses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/GpaCourse"
+    post:
+      operationId: createGpaCourse
+      tags: [gpa-courses]
+      summary: Create a GPA course
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGpaCourseBody"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GpaCourse"
+
+  /gpa-courses/{id}:
+    put:
+      operationId: updateGpaCourse
+      tags: [gpa-courses]
+      summary: Update a GPA course
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGpaCourseBody"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GpaCourse"
+    delete:
+      operationId: deleteGpaCourse
+      tags: [gpa-courses]
+      summary: Delete a GPA course
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
 components:
   schemas:
     HealthStatus:
@@ -931,3 +1037,95 @@ components:
         totalMinutes:
           type: integer
       required: [subjectId, subjectName, color, totalMinutes]
+
+    Settings:
+      type: object
+      properties:
+        canvasUrl:
+          type: string
+        canvasToken:
+          type: string
+        dashboardStyle:
+          type: string
+          enum: [default, compact, focus, wide]
+        theme:
+          type: string
+          enum: [light, dark]
+        textColor:
+          type: string
+          enum: [default, ocean, forest, berry, ember, slate]
+        background:
+          type: string
+      required: [canvasUrl, canvasToken, dashboardStyle, theme, textColor, background]
+
+    UpdateSettingsBody:
+      type: object
+      properties:
+        canvasUrl:
+          type: string
+        canvasToken:
+          type: string
+        dashboardStyle:
+          type: string
+          enum: [default, compact, focus, wide]
+        theme:
+          type: string
+          enum: [light, dark]
+        textColor:
+          type: string
+          enum: [default, ocean, forest, berry, ember, slate]
+        background:
+          type: string
+      required: [canvasUrl, canvasToken, dashboardStyle, theme, textColor, background]
+
+    GpaCourse:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        grade:
+          type: string
+        credits:
+          type: number
+        type:
+          type: string
+          enum: [regular, honors, ap]
+        semester:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required: [id, name, grade, credits, type, semester, createdAt]
+
+    CreateGpaCourseBody:
+      type: object
+      properties:
+        name:
+          type: string
+        grade:
+          type: string
+        credits:
+          type: number
+        type:
+          type: string
+          enum: [regular, honors, ap]
+        semester:
+          type: string
+      required: [name, grade, credits, type, semester]
+
+    UpdateGpaCourseBody:
+      type: object
+      properties:
+        name:
+          type: string
+        grade:
+          type: string
+        credits:
+          type: number
+        type:
+          type: string
+          enum: [regular, honors, ap]
+        semester:
+          type: string
