@@ -587,6 +587,7 @@ export const GetSettingsResponse = zod.object({
     "slate",
   ]),
   background: zod.string(),
+  customBackground: zod.string(),
 });
 
 /**
@@ -606,6 +607,7 @@ export const UpdateSettingsBody = zod.object({
     "slate",
   ]),
   background: zod.string(),
+  customBackground: zod.string(),
 });
 
 export const UpdateSettingsResponse = zod.object({
@@ -622,6 +624,7 @@ export const UpdateSettingsResponse = zod.object({
     "slate",
   ]),
   background: zod.string(),
+  customBackground: zod.string(),
 });
 
 /**

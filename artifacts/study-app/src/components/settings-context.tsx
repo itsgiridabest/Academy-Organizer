@@ -50,6 +50,7 @@ export interface Settings {
   theme: ThemeMode;
   textColor: TextColorId;
   background: string;
+  customBackground: string;
 }
 
 const DEFAULTS: Settings = {
@@ -59,6 +60,7 @@ const DEFAULTS: Settings = {
   theme: "light",
   textColor: "default",
   background: "none",
+  customBackground: "",
 };
 
 interface SettingsContextValue {
@@ -69,6 +71,7 @@ interface SettingsContextValue {
   setTheme: (theme: ThemeMode) => void;
   setTextColor: (textColor: TextColorId) => void;
   setBackground: (background: string) => void;
+  setCustomBackground: (dataUrl: string) => void;
 }
 
 const SettingsContext = createContext<SettingsContextValue | undefined>(undefined);
@@ -112,6 +115,7 @@ function sanitizeSettings(raw: unknown): Settings | null {
     theme: r.theme,
     textColor: r.textColor,
     background: typeof r.background === "string" ? r.background : "none",
+    customBackground: typeof r.customBackground === "string" ? r.customBackground : "",
   };
 }
 
@@ -247,6 +251,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [updateSettingsState],
   );
 
+  const setCustomBackground = useCallback(
+    (customBackground: string) => updateSettingsState({ background: "custom", customBackground }),
+    [updateSettingsState],
+  );
+
   return (
     <SettingsContext.Provider
       value={{
@@ -257,6 +266,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setTheme,
         setTextColor,
         setBackground,
+        setCustomBackground,
       }}
     >
       {children}

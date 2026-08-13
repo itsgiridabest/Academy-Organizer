@@ -15,6 +15,7 @@ const DEFAULTS = {
   theme: "light",
   textColor: "default",
   background: "none",
+  customBackground: "",
 };
 
 function toSettings(row: {
@@ -24,6 +25,7 @@ function toSettings(row: {
   theme: string;
   textColor: string;
   background: string;
+  customBackground: string;
 }) {
   return {
     canvasUrl: row.canvasUrl,
@@ -32,6 +34,7 @@ function toSettings(row: {
     theme: row.theme,
     textColor: row.textColor,
     background: row.background,
+    customBackground: row.customBackground,
   };
 }
 

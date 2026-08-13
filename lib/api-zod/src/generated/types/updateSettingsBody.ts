@@ -16,4 +16,5 @@ export interface UpdateSettingsBody {
   theme: UpdateSettingsBodyTheme;
   textColor: UpdateSettingsBodyTextColor;
   background: string;
+  customBackground: string;
 }

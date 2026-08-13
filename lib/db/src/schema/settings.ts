@@ -9,6 +9,7 @@ export const settingsTable = pgTable("settings", {
   theme: text("theme").notNull().default("light"),
   textColor: text("text_color").notNull().default("default"),
   background: text("background").notNull().default("none"),
+  customBackground: text("custom_background").notNull().default(""),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 

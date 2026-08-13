@@ -311,6 +311,7 @@ export interface Settings {
   theme: SettingsTheme;
   textColor: SettingsTextColor;
   background: string;
+  customBackground: string;
 }
 
 export type UpdateSettingsBodyDashboardStyle =
@@ -350,6 +351,7 @@ export interface UpdateSettingsBody {
   theme: UpdateSettingsBodyTheme;
   textColor: UpdateSettingsBodyTextColor;
   background: string;
+  customBackground: string;
 }
 
 export type GpaCourseType = (typeof GpaCourseType)[keyof typeof GpaCourseType];

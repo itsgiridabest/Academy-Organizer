@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Lock, Globe, Palette, Layout, CheckCircle2, Save, Trash2, Eye, EyeOff, Sun, Moon, Type } from "lucide-react";
+import { useState, useRef, type ChangeEvent } from "react";
+import { Lock, Globe, Palette, Layout, CheckCircle2, Save, Trash2, Eye, EyeOff, Sun, Moon, Type, ImagePlus, Loader2 } from "lucide-react";
 import { useBackground, PRESETS } from "@/components/background-context";
 import { useSettings, TEXT_COLOR_PRESETS, type DashboardStyle, type ThemeMode } from "@/components/settings-context";
 import { useToast } from "@/hooks/use-toast";
@@ -21,15 +21,68 @@ const THEME_MODES: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
   { id: "dark", label: "Dark", icon: Moon },
 ];
 
+// Reads an image file, downscales it to a reasonable size, and returns a JPEG
+// data URL so camera-roll photos don't bloat the database.
+async function fileToDataUrl(file: File, maxDim = 1600, quality = 0.82): Promise<string> {
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+
+  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = () => reject(new Error("Failed to decode image"));
+    image.src = dataUrl;
+  });
+
+  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const w = Math.max(1, Math.round(img.width * scale));
+  const h = Math.max(1, Math.round(img.height * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return dataUrl; // fall back to the original if canvas is unavailable
+
+  // Fill white first so transparent PNGs don't render as black in JPEG.
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(img, 0, 0, w, h);
+
+  return canvas.toDataURL("image/jpeg", quality);
+}
+
 export default function SettingsPage() {
   const { background, setBackground } = useBackground();
-  const { settings, setCanvasCredentials, clearCanvasCredentials, setDashboardStyle, setTheme, setTextColor } = useSettings();
+  const { settings, setCanvasCredentials, clearCanvasCredentials, setDashboardStyle, setTheme, setTextColor, setCustomBackground } = useSettings();
   const { toast } = useToast();
 
   const [canvasUrl, setCanvasUrl] = useState(settings.canvasUrl);
   const [canvasToken, setCanvasToken] = useState(settings.canvasToken);
   const [showToken, setShowToken] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleCustomUpload = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setUploading(true);
+    try {
+      const dataUrl = await fileToDataUrl(file);
+      setCustomBackground(dataUrl);
+      toast({ title: "Background updated", description: "Your custom image is now your dashboard background." });
+    } catch {
+      toast({ title: "Couldn't load image", description: "Try a different file.", variant: "destructive" });
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const handleSaveCanvas = () => {
     setCanvasCredentials(canvasUrl, canvasToken);
@@ -118,7 +171,59 @@ export default function SettingsPage() {
                 )}
               </button>
             ))}
+
+            {/* Custom upload tile */}
+            <label
+              className={cn(
+                "relative aspect-[4/3] rounded-lg overflow-hidden border-2 transition-all group cursor-pointer",
+                background.id === "custom"
+                  ? "border-primary ring-2 ring-primary/30 scale-105"
+                  : "border-dashed border-gray-200 hover:border-gray-400 dark:border-gray-700 dark:hover:border-gray-500 hover:scale-105"
+              )}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleCustomUpload}
+                disabled={uploading}
+              />
+              {background.id === "custom" && background.url ? (
+                <>
+                  <img
+                    src={background.url}
+                    alt="Custom background"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-black/25" />
+                </>
+              ) : (
+                <div className="absolute inset-0 bg-[#FAF9F5] dark:bg-[#191919] flex flex-col items-center justify-center gap-1">
+                  {uploading ? (
+                    <Loader2 className="h-5 w-5 text-gray-300 dark:text-gray-600 animate-spin" />
+                  ) : (
+                    <ImagePlus className="h-5 w-5 text-gray-300 dark:text-gray-600" />
+                  )}
+                  <span className="text-[9px] font-medium text-gray-400 dark:text-gray-500">Upload</span>
+                </div>
+              )}
+              <span className={cn(
+                "absolute bottom-0 left-0 right-0 text-[9px] font-medium text-center py-0.5 truncate px-1",
+                background.id === "custom" ? "text-white/90 bg-black/30" : "text-gray-500 bg-transparent"
+              )}>
+                Custom
+              </span>
+              {background.id === "custom" && (
+                <div className="absolute top-1 right-1">
+                  <CheckCircle2 className="h-4 w-4 text-primary drop-shadow-sm" />
+                </div>
+              )}
+            </label>
           </div>
+          <p className="text-xs text-muted-foreground mt-2">
+            Upload your own image from your files or camera roll (iPad).
+          </p>
         </CardContent>
       </Card>
 

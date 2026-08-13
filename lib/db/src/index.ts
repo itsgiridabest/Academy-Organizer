@@ -122,6 +122,7 @@ async function ensureSchema() {
       theme text NOT NULL DEFAULT 'light',
       text_color text NOT NULL DEFAULT 'default',
       background text NOT NULL DEFAULT 'none',
+      custom_background text NOT NULL DEFAULT '',
       updated_at timestamp NOT NULL DEFAULT now()
     );
 
@@ -180,6 +181,7 @@ async function ensureSchema() {
     ALTER TABLE settings ADD COLUMN IF NOT EXISTS theme text NOT NULL DEFAULT 'light';
     ALTER TABLE settings ADD COLUMN IF NOT EXISTS text_color text NOT NULL DEFAULT 'default';
     ALTER TABLE settings ADD COLUMN IF NOT EXISTS background text NOT NULL DEFAULT 'none';
+    ALTER TABLE settings ADD COLUMN IF NOT EXISTS custom_background text NOT NULL DEFAULT '';
     ALTER TABLE settings ADD COLUMN IF NOT EXISTS updated_at timestamp NOT NULL DEFAULT now();
 
     ALTER TABLE gpa_courses ADD COLUMN IF NOT EXISTS name text;

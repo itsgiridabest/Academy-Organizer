@@ -16,4 +16,5 @@ export interface Settings {
   theme: SettingsTheme;
   textColor: SettingsTextColor;
   background: string;
+  customBackground: string;
 }

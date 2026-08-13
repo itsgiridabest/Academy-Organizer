@@ -51,12 +51,6 @@ export const PRESETS: BackgroundPreset[] = [
     url: "https://images.unsplash.com/photo-1557683316-973673baf926?w=1920&q=80",
     overlay: "medium",
   },
-  {
-    id: "marble",
-    label: "Marble",
-    url: "https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=1920&q=80",
-    overlay: "light",
-  },
 ];
 
 interface BackgroundContextValue {
@@ -69,8 +63,15 @@ const BackgroundContext = createContext<BackgroundContextValue | null>(null);
 export function BackgroundProvider({ children }: { children: ReactNode }) {
   const { settings, setBackground: setBackgroundId } = useSettings();
 
-  const background =
-    PRESETS.find((p) => p.id === settings.background) ?? PRESETS[0];
+  const background: BackgroundPreset =
+    settings.background === "custom"
+      ? {
+          id: "custom",
+          label: "Custom",
+          url: settings.customBackground || "",
+          overlay: "medium",
+        }
+      : (PRESETS.find((p) => p.id === settings.background) ?? PRESETS[0]);
 
   const setBackground = (preset: BackgroundPreset) => setBackgroundId(preset.id);
 

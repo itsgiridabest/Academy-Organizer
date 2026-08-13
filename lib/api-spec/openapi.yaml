@@ -1056,7 +1056,9 @@ components:
           enum: [default, ocean, forest, berry, ember, slate]
         background:
           type: string
-      required: [canvasUrl, canvasToken, dashboardStyle, theme, textColor, background]
+        customBackground:
+          type: string
+      required: [canvasUrl, canvasToken, dashboardStyle, theme, textColor, background, customBackground]
 
     UpdateSettingsBody:
       type: object
@@ -1076,7 +1078,9 @@ components:
           enum: [default, ocean, forest, berry, ember, slate]
         background:
           type: string
-      required: [canvasUrl, canvasToken, dashboardStyle, theme, textColor, background]
+        customBackground:
+          type: string
+      required: [canvasUrl, canvasToken, dashboardStyle, theme, textColor, background, customBackground]
 
     GpaCourse:
       type: object
