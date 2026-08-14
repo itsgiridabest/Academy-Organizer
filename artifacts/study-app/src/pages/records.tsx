@@ -16,6 +16,7 @@ import type { LucideIcon } from "lucide-react";
 import { format, parseISO, startOfDay, isSameDay, subDays, differenceInMinutes, differenceInCalendarDays } from "date-fns";
 import { useMemo } from "react";
 import { cn } from "@/lib/utils";
+import { Stagger, StaggerItem } from "@/components/motion-utils";
 
 const LETTER_GRADES: Record<string, number> = {
   "A+": 4.0, "A": 4.0, "A-": 3.7,
@@ -438,43 +439,53 @@ export default function RecordsPage() {
       </div>
 
       {/* Summary stats */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <SummaryCard
-          title="Total Study Time"
-          value={formatMinutes(r.totalMinutes)}
-          sub="All time, across all subjects"
-          icon={Clock}
-          iconClass="text-primary bg-primary/15"
-        />
-        <SummaryCard
-          title="Sessions Logged"
-          value={String(r.totalSessions)}
-          sub={r.totalSessions > 0 ? "Study sessions" : "Start with a Pomodoro"}
-          icon={Timer}
-          iconClass="text-muted-foreground bg-muted"
-        />
-        <SummaryCard
-          title="Assignments Done"
-          value={String(r.completedCount)}
-          sub={r.completedCount > 0 ? "Marked complete" : "Mark one complete"}
-          icon={CheckSquare}
-          iconClass="text-green-400 bg-green-500/15"
-        />
-        <SummaryCard
-          title="Current Streak"
-          value={r.currentStreak > 0 ? `${r.currentStreak}d` : "—"}
-          sub={r.currentStreak > 0 ? "Days in a row" : "Study today to start"}
-          icon={CalendarDays}
-          iconClass={r.currentStreak > 0 ? "text-orange-400 bg-orange-500/15" : "text-muted-foreground bg-muted"}
-        />
-      </div>
+      <Stagger className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <StaggerItem>
+          <SummaryCard
+            title="Total Study Time"
+            value={formatMinutes(r.totalMinutes)}
+            sub="All time, across all subjects"
+            icon={Clock}
+            iconClass="text-primary bg-primary/15"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <SummaryCard
+            title="Sessions Logged"
+            value={String(r.totalSessions)}
+            sub={r.totalSessions > 0 ? "Study sessions" : "Start with a Pomodoro"}
+            icon={Timer}
+            iconClass="text-muted-foreground bg-muted"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <SummaryCard
+            title="Assignments Done"
+            value={String(r.completedCount)}
+            sub={r.completedCount > 0 ? "Marked complete" : "Mark one complete"}
+            icon={CheckSquare}
+            iconClass="text-green-400 bg-green-500/15"
+          />
+        </StaggerItem>
+        <StaggerItem>
+          <SummaryCard
+            title="Current Streak"
+            value={r.currentStreak > 0 ? `${r.currentStreak}d` : "—"}
+            sub={r.currentStreak > 0 ? "Days in a row" : "Study today to start"}
+            icon={CalendarDays}
+            iconClass={r.currentStreak > 0 ? "text-orange-400 bg-orange-500/15" : "text-muted-foreground bg-muted"}
+          />
+        </StaggerItem>
+      </Stagger>
 
       {/* Records */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <Stagger className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((card) => (
-          <RecordCard key={card.label} {...card} />
+          <StaggerItem key={card.label}>
+            <RecordCard {...card} />
+          </StaggerItem>
         ))}
-      </div>
+      </Stagger>
     </div>
   );
 }

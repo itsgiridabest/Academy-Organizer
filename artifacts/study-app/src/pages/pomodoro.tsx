@@ -14,6 +14,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Play, Pause, RotateCcw, Coffee, Brain, SkipForward } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { ConfettiBurst } from "@/components/motion-utils";
 
 type Mode = "focus" | "short" | "long";
 
@@ -84,6 +85,7 @@ export default function Pomodoro() {
   const [isRunning, setIsRunning] = useState(false);
   const [subjectId, setSubjectId] = useState("none");
   const [sessionsCompleted, setSessionsCompleted] = useState(0);
+  const [celebrateKey, setCelebrateKey] = useState(0);
   const [tipIndex] = useState(() => Math.floor(Math.random() * TIPS.length));
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -118,6 +120,7 @@ export default function Pomodoro() {
     if (mode === "focus") {
       const newCount = sessionsCompleted + 1;
       setSessionsCompleted(newCount);
+      setCelebrateKey((k) => k + 1);
 
       if (subjectId && subjectId !== "none") {
         logSession({
@@ -171,6 +174,7 @@ export default function Pomodoro() {
 
   return (
     <div className="space-y-8 max-w-xl mx-auto">
+      <ConfettiBurst fireKey={celebrateKey} />
       <div className="text-center">
         <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">Pomodoro Timer</h2>
         <p className="text-muted-foreground mt-1">Stay in the zone. 25 minutes of deep focus.</p>

@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { useMemo } from "react";
 import { useBackground } from "@/components/background-context";
 import { useSettings } from "@/components/settings-context";
+import { CountUp, Stagger, StaggerItem } from "@/components/motion-utils";
 
 const QUOTES = [
   { text: "The secret of getting ahead is getting started.", author: "Mark Twain" },
@@ -102,7 +103,9 @@ function StatCard({
         <CardTitle className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{title}</CardTitle>
       </CardHeader>
       <CardContent className="pl-5 pb-5">
-        <div className="text-3xl font-bold tracking-tight count-up text-foreground">{value}</div>
+        <div className="text-3xl font-bold tracking-tight text-foreground">
+          {typeof value === "number" ? <CountUp value={value} /> : value}
+        </div>
         <p className="text-xs text-muted-foreground mt-1">{sub}</p>
       </CardContent>
     </Card>
@@ -554,43 +557,53 @@ export default function Dashboard() {
           {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-28 w-full rounded-xl" />)}
         </div>
       ) : summary ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
-          <StatCard
-            title="Pending"
-            value={summary.pendingAssignments}
-            sub={`of ${summary.totalAssignments} assignments`}
-            icon={CheckSquare}
-            variant="primary"
-          />
-          <StatCard
-            title="Overdue"
-            value={summary.overdueCount}
-            sub={summary.overdueCount > 0 ? "Needs attention" : "All on track"}
-            icon={AlertTriangle}
-            variant={summary.overdueCount > 0 ? "danger" : "success"}
-          />
-          <StatCard
-            title="Study Time"
-            value={studyLabel}
-            sub="Logged this week"
-            icon={Clock}
-            variant="default"
-          />
-          <StatCard
-            title="Streak"
-            value={streak > 0 ? `${streak}d` : "—"}
-            sub={streak > 0 ? "Days in a row" : "Start today!"}
-            icon={Flame}
-            variant={streak >= 3 ? "fire" : "default"}
-          />
-          <StatCard
-            title="Knowledge"
-            value={summary.totalNotes + summary.totalFlashcards}
-            sub={`${summary.totalNotes} notes · ${summary.totalFlashcards} cards`}
-            icon={BrainCircuit}
-            variant="default"
-          />
-        </div>
+        <Stagger className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
+          <StaggerItem>
+            <StatCard
+              title="Pending"
+              value={summary.pendingAssignments}
+              sub={`of ${summary.totalAssignments} assignments`}
+              icon={CheckSquare}
+              variant="primary"
+            />
+          </StaggerItem>
+          <StaggerItem>
+            <StatCard
+              title="Overdue"
+              value={summary.overdueCount}
+              sub={summary.overdueCount > 0 ? "Needs attention" : "All on track"}
+              icon={AlertTriangle}
+              variant={summary.overdueCount > 0 ? "danger" : "success"}
+            />
+          </StaggerItem>
+          <StaggerItem>
+            <StatCard
+              title="Study Time"
+              value={studyLabel}
+              sub="Logged this week"
+              icon={Clock}
+              variant="default"
+            />
+          </StaggerItem>
+          <StaggerItem>
+            <StatCard
+              title="Streak"
+              value={streak > 0 ? `${streak}d` : "—"}
+              sub={streak > 0 ? "Days in a row" : "Start today!"}
+              icon={Flame}
+              variant={streak >= 3 ? "fire" : "default"}
+            />
+          </StaggerItem>
+          <StaggerItem>
+            <StatCard
+              title="Knowledge"
+              value={summary.totalNotes + summary.totalFlashcards}
+              sub={`${summary.totalNotes} notes · ${summary.totalFlashcards} cards`}
+              icon={BrainCircuit}
+              variant="default"
+            />
+          </StaggerItem>
+        </Stagger>
       ) : null}
 
       {/* Charts + Upcoming */}

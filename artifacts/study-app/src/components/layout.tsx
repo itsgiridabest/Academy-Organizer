@@ -6,6 +6,7 @@ import {
   Moon, Sun, Settings, Menu, X, Trophy,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { motion } from "framer-motion";
 import { useBackground } from "@/components/background-context";
 import { useSettings, textColorStyleVars } from "@/components/settings-context";
 import { backgroundStyle } from "@/lib/background";
@@ -249,14 +250,19 @@ export function Layout({ children }: LayoutProps) {
           background.url ? "z-[2]" : "z-10",
           !background.url && "editorial-canvas"
         )}>
-          <div className={cn(
-            "page-enter",
-            settings.dashboardStyle === "wide" && "max-w-full px-2 sm:px-4",
-            settings.dashboardStyle === "focus" && "max-w-4xl mx-auto",
-            settings.dashboardStyle !== "wide" && settings.dashboardStyle !== "focus" && "max-w-6xl mx-auto"
-          )}>
+          <motion.div
+            key={location}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: "easeOut" }}
+            className={cn(
+              settings.dashboardStyle === "wide" && "max-w-full px-2 sm:px-4",
+              settings.dashboardStyle === "focus" && "max-w-4xl mx-auto",
+              settings.dashboardStyle !== "wide" && settings.dashboardStyle !== "focus" && "max-w-6xl mx-auto"
+            )}
+          >
             {children}
-          </div>
+          </motion.div>
         </div>
       </main>
     </div>

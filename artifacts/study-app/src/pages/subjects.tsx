@@ -23,6 +23,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useSettings } from "@/components/settings-context";
 import { customFetch } from "@workspace/api-client-react";
 import { formatDistanceToNow, parseISO } from "date-fns";
+import { Stagger, StaggerItem } from "@/components/motion-utils";
 
 const COLORS = [
   "#C15F3C", "#D97706", "#1C6BBB", "#557A46",
@@ -346,10 +347,10 @@ export default function Subjects() {
           {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-2xl" />)}
         </div>
       ) : subjects && subjects.length > 0 ? (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Stagger className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {subjects.map((subject) => (
+            <StaggerItem key={subject.id}>
             <Card
-              key={subject.id}
               onClick={() => navigate(`/subjects/${subject.id}`)}
               className="group relative overflow-hidden card-hover border-border/60 hover:border-border cursor-pointer"
             >
@@ -435,16 +436,19 @@ export default function Subjects() {
                 </div>
               </CardContent>
             </Card>
+            </StaggerItem>
           ))}
 
           {/* Add new card */}
+          <StaggerItem>
           <button onClick={() => setAddOpen(true)} className="rounded-2xl border-2 border-dashed border-border/50 hover:border-primary/40 hover:bg-primary/3 transition-all flex flex-col items-center justify-center gap-2 py-10 text-muted-foreground group">
             <div className="w-10 h-10 rounded-xl border-2 border-dashed border-muted-foreground/30 group-hover:border-primary/40 flex items-center justify-center transition-colors">
               <Plus className="w-5 h-5 group-hover:text-primary transition-colors" />
             </div>
             <span className="text-sm font-medium group-hover:text-primary transition-colors">Add subject</span>
           </button>
-        </div>
+          </StaggerItem>
+        </Stagger>
       ) : (
         <div className="flex flex-col items-center justify-center py-24 text-center border-2 border-dashed border-border/50 rounded-2xl text-muted-foreground">
           <Library className="h-16 w-16 mb-4 opacity-15" />

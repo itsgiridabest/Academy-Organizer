@@ -34,6 +34,7 @@ import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { format, parseISO, isBefore, isToday, differenceInDays, startOfDay, startOfWeek, subWeeks, addWeeks } from "date-fns";
 import { cn } from "@/lib/utils";
+import { Stagger, StaggerItem, ConfettiBurst } from "@/components/motion-utils";
 
 type Priority = "low" | "medium" | "high";
 type Status = "pending" | "in_progress" | "completed";
@@ -454,6 +455,7 @@ export default function Assignments() {
     dueDate?: string | null; priority: string; status: string;
   }>(null);
   const [filterSubject, setFilterSubject] = useState<string>("all");
+  const [celebrateKey, setCelebrateKey] = useState(0);
 
   const { data: subjects } = useListSubjects({ query: { queryKey: getListSubjectsQueryKey() } });
   const { data: assignments, isLoading } = useListAssignments(
@@ -498,14 +500,18 @@ export default function Assignments() {
   const tabCount = (key: TabKey) =>
     sectionsByTab[key].reduce((total, section) => total + section.items.length, 0);
 
-  const toggleComplete = (a: Assignment) =>
+  const toggleComplete = (a: Assignment) => {
+    const completing = a.status !== "completed";
+    if (completing) setCelebrateKey((k) => k + 1);
     updateAssignment({
       id: a.id,
       data: { status: a.status === "completed" ? "pending" : "completed" },
     });
+  };
 
   return (
     <div className="space-y-6">
+      <ConfettiBurst fireKey={celebrateKey} />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">Assignments</h2>
@@ -580,18 +586,19 @@ export default function Assignments() {
           {Array.from({ length: 5 }).map((_, i) => <Skeleton key={i} className="h-20 rounded-xl" />)}
         </div>
       ) : visibleSections.length > 0 ? (
-        <div className="space-y-3">
+        <Stagger className="space-y-3">
           {visibleSections.map((section) => (
-            <SectionGroup
-              key={section.id}
-              section={section}
-              onNavigate={(a) => navigate(`/assignments/${a.id}`)}
-              onToggleComplete={toggleComplete}
-              onEdit={(a) => setEditItem(a)}
-              onDelete={(a) => deleteAssignment({ id: a.id })}
-            />
+            <StaggerItem key={section.id}>
+              <SectionGroup
+                section={section}
+                onNavigate={(a) => navigate(`/assignments/${a.id}`)}
+                onToggleComplete={toggleComplete}
+                onEdit={(a) => setEditItem(a)}
+                onDelete={(a) => deleteAssignment({ id: a.id })}
+              />
+            </StaggerItem>
           ))}
-        </div>
+        </Stagger>
       ) : (
         <EmptyToDo {...EMPTY_COPY[activeTab]} />
       )}

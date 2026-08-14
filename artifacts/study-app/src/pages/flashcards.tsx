@@ -30,6 +30,8 @@ import {
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { Stagger, StaggerItem } from "@/components/motion-utils";
+import { motion } from "framer-motion";
 
 const DIFFICULTY_CONFIG = {
   easy: { label: "Easy", class: "text-green-400 border-green-500/30 bg-green-500/10" },
@@ -195,7 +197,12 @@ function StudyMode({ cards, onUpdateCard }: {
     const total2 = sessionStats.got + sessionStats.missed;
     const pct = total2 > 0 ? Math.round((sessionStats.got / total2) * 100) : 0;
     return (
-      <div className="flex flex-col items-center justify-center py-16 gap-6 text-center">
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 8 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className="flex flex-col items-center justify-center py-16 gap-6 text-center"
+      >
         <div className="w-24 h-24 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-4xl">
           {pct >= 80 ? "🏆" : pct >= 60 ? "💪" : "📚"}
         </div>
@@ -218,7 +225,7 @@ function StudyMode({ cards, onUpdateCard }: {
           </div>
         </div>
         <Button size="lg" onClick={restart} className="gap-2"><RotateCcw className="w-4 h-4" /> Study Again</Button>
-      </div>
+      </motion.div>
     );
   }
 
@@ -748,9 +755,9 @@ export default function Flashcards() {
               {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-56 rounded-xl" />)}
             </div>
           ) : cards.length > 0 ? (
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            <Stagger className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {cards.map((card) => (
-                <div key={card.id}>
+                <StaggerItem key={card.id}>
                   <div className="flex items-center gap-2 mb-2">
                     {card.subject && <span className="w-2 h-2 rounded-full" style={{ backgroundColor: card.subject.color }} />}
                     <span className="text-xs text-muted-foreground truncate">{card.subject?.name}</span>
@@ -766,9 +773,9 @@ export default function Flashcards() {
                     onDifficultyChange={(d) => updateFlashcard({ id: card.id, data: { difficulty: d as "easy" | "medium" | "hard" } })}
                     onDelete={() => deleteFlashcard({ id: card.id })}
                   />
-                </div>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           ) : (
             <div className="flex flex-col items-center justify-center py-24 text-center border-2 border-dashed border-border/50 rounded-2xl text-muted-foreground">
               <BookOpen className="h-16 w-16 mb-4 opacity-15" />
