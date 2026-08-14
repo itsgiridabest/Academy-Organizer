@@ -588,6 +588,18 @@ export const GetSettingsResponse = zod.object({
   ]),
   background: zod.string(),
   customBackground: zod.string(),
+  backgroundFit: zod.enum(["cover", "contain", "stretch", "tile"]),
+  backgroundPosition: zod.enum([
+    "center",
+    "top",
+    "right",
+    "bottom",
+    "left",
+    "top-left",
+    "top-right",
+    "bottom-left",
+    "bottom-right",
+  ]),
 });
 
 /**
@@ -608,6 +620,18 @@ export const UpdateSettingsBody = zod.object({
   ]),
   background: zod.string(),
   customBackground: zod.string(),
+  backgroundFit: zod.enum(["cover", "contain", "stretch", "tile"]),
+  backgroundPosition: zod.enum([
+    "center",
+    "top",
+    "right",
+    "bottom",
+    "left",
+    "top-left",
+    "top-right",
+    "bottom-left",
+    "bottom-right",
+  ]),
 });
 
 export const UpdateSettingsResponse = zod.object({
@@ -625,6 +649,18 @@ export const UpdateSettingsResponse = zod.object({
   ]),
   background: zod.string(),
   customBackground: zod.string(),
+  backgroundFit: zod.enum(["cover", "contain", "stretch", "tile"]),
+  backgroundPosition: zod.enum([
+    "center",
+    "top",
+    "right",
+    "bottom",
+    "left",
+    "top-left",
+    "top-right",
+    "bottom-left",
+    "bottom-right",
+  ]),
 });
 
 /**

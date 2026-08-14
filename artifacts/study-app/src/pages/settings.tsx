@@ -1,7 +1,9 @@
 import { useState, useRef, type ChangeEvent } from "react";
-import { Lock, Globe, Palette, Layout, CheckCircle2, Save, Trash2, Eye, EyeOff, Sun, Moon, Type, ImagePlus, Loader2 } from "lucide-react";
+import { Lock, Globe, Palette, Layout, CheckCircle2, Save, Trash2, Eye, EyeOff, Sun, Moon, Type, ImagePlus } from "lucide-react";
 import { useBackground, PRESETS } from "@/components/background-context";
 import { useSettings, TEXT_COLOR_PRESETS, type DashboardStyle, type ThemeMode } from "@/components/settings-context";
+import { BackgroundCropDialog } from "@/components/background-crop-dialog";
+import { BACKGROUND_FIT_OPTIONS, BACKGROUND_POSITION_OPTIONS, backgroundStyle, type BackgroundPosition } from "@/lib/background";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,67 +23,57 @@ const THEME_MODES: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
   { id: "dark", label: "Dark", icon: Moon },
 ];
 
-// Reads an image file, downscales it to a reasonable size, and returns a JPEG
-// data URL so camera-roll photos don't bloat the database.
-async function fileToDataUrl(file: File, maxDim = 1600, quality = 0.82): Promise<string> {
-  const dataUrl = await new Promise<string>((resolve, reject) => {
+// Maps each position id to the flex alignment of a small dot inside its grid cell.
+const POSITION_DOT_ALIGN: Record<BackgroundPosition, string> = {
+  "top-left": "justify-start items-start",
+  top: "justify-center items-start",
+  "top-right": "justify-end items-start",
+  left: "justify-start items-center",
+  center: "justify-center items-center",
+  right: "justify-end items-center",
+  "bottom-left": "justify-start items-end",
+  bottom: "justify-center items-end",
+  "bottom-right": "justify-end items-end",
+};
+
+// Reads an image file into a data URL so it can be cropped before saving.
+async function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
-
-  const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("Failed to decode image"));
-    image.src = dataUrl;
-  });
-
-  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-  const w = Math.max(1, Math.round(img.width * scale));
-  const h = Math.max(1, Math.round(img.height * scale));
-
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return dataUrl; // fall back to the original if canvas is unavailable
-
-  // Fill white first so transparent PNGs don't render as black in JPEG.
-  ctx.fillStyle = "#FFFFFF";
-  ctx.fillRect(0, 0, w, h);
-  ctx.drawImage(img, 0, 0, w, h);
-
-  return canvas.toDataURL("image/jpeg", quality);
 }
 
 export default function SettingsPage() {
   const { background, setBackground } = useBackground();
-  const { settings, setCanvasCredentials, clearCanvasCredentials, setDashboardStyle, setTheme, setTextColor, setCustomBackground } = useSettings();
+  const { settings, setCanvasCredentials, clearCanvasCredentials, setDashboardStyle, setTheme, setTextColor, setCustomBackground, setBackgroundFit, setBackgroundPosition } = useSettings();
   const { toast } = useToast();
 
   const [canvasUrl, setCanvasUrl] = useState(settings.canvasUrl);
   const [canvasToken, setCanvasToken] = useState(settings.canvasToken);
   const [showToken, setShowToken] = useState(false);
   const [isSaved, setIsSaved] = useState(false);
-  const [uploading, setUploading] = useState(false);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleCustomUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
-    setUploading(true);
     try {
-      const dataUrl = await fileToDataUrl(file);
-      setCustomBackground(dataUrl);
-      toast({ title: "Background updated", description: "Your custom image is now your dashboard background." });
+      const dataUrl = await readFileAsDataUrl(file);
+      setCropSrc(dataUrl);
     } catch {
       toast({ title: "Couldn't load image", description: "Try a different file.", variant: "destructive" });
-    } finally {
-      setUploading(false);
     }
+  };
+
+  const handleCropConfirm = (croppedDataUrl: string) => {
+    setCustomBackground(croppedDataUrl);
+    setCropSrc(null);
+    toast({ title: "Background updated", description: "Your cropped image is now your dashboard background." });
   };
 
   const handleSaveCanvas = () => {
@@ -187,7 +179,6 @@ export default function SettingsPage() {
                 accept="image/*"
                 className="hidden"
                 onChange={handleCustomUpload}
-                disabled={uploading}
               />
               {background.id === "custom" && background.url ? (
                 <>
@@ -200,11 +191,7 @@ export default function SettingsPage() {
                 </>
               ) : (
                 <div className="absolute inset-0 bg-[#FAF9F5] dark:bg-[#191919] flex flex-col items-center justify-center gap-1">
-                  {uploading ? (
-                    <Loader2 className="h-5 w-5 text-gray-300 dark:text-gray-600 animate-spin" />
-                  ) : (
-                    <ImagePlus className="h-5 w-5 text-gray-300 dark:text-gray-600" />
-                  )}
+                  <ImagePlus className="h-5 w-5 text-gray-300 dark:text-gray-600" />
                   <span className="text-[9px] font-medium text-gray-400 dark:text-gray-500">Upload</span>
                 </div>
               )}
@@ -221,8 +208,80 @@ export default function SettingsPage() {
               )}
             </label>
           </div>
+          {background.url && (
+            <div className="mt-6 space-y-5 border-t border-border/60 pt-5">
+              {/* Live preview */}
+              <div
+                className="relative h-40 rounded-lg overflow-hidden border border-border/60"
+                style={{
+                  backgroundImage: `url(${background.url})`,
+                  ...backgroundStyle(settings.backgroundFit, settings.backgroundPosition),
+                }}
+              >
+                <div className={cn(
+                  "absolute inset-0",
+                  background.overlay === "dark" && "bg-black/55",
+                  background.overlay === "medium" && "bg-black/35",
+                  background.overlay === "light" && "bg-white/40",
+                )} />
+              </div>
+
+              {/* Size */}
+              <div>
+                <p className="text-sm font-medium mb-2">Size</p>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {BACKGROUND_FIT_OPTIONS.map((opt) => {
+                    const active = settings.backgroundFit === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        onClick={() => setBackgroundFit(opt.id)}
+                        className={cn(
+                          "rounded-lg border-2 px-3 py-2 text-left transition-all cursor-pointer",
+                          active
+                            ? "border-primary bg-primary/5 ring-2 ring-primary/20"
+                            : "border-border hover:border-primary/40 hover:bg-muted/40"
+                        )}
+                      >
+                        <span className="block text-sm font-medium">{opt.label}</span>
+                        <span className="block text-[11px] text-muted-foreground leading-snug mt-0.5">{opt.description}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Position */}
+              <div>
+                <p className="text-sm font-medium mb-2">Position</p>
+                <div className="grid grid-cols-3 gap-1.5 w-28">
+                  {BACKGROUND_POSITION_OPTIONS.map((opt) => {
+                    const active = settings.backgroundPosition === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        onClick={() => setBackgroundPosition(opt.id)}
+                        title={opt.label}
+                        aria-label={opt.label}
+                        className={cn(
+                          "h-8 rounded-md border transition-all cursor-pointer",
+                          active
+                            ? "border-primary bg-primary/10 ring-2 ring-primary/20"
+                            : "border-border bg-muted/40 hover:border-primary/40"
+                        )}
+                      >
+                        <span className={cn("h-full w-full flex p-1", POSITION_DOT_ALIGN[opt.id])}>
+                          <span className="h-1.5 w-1.5 rounded-full bg-foreground/70" />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
           <p className="text-xs text-muted-foreground mt-2">
-            Upload your own image from your files or camera roll (iPad).
+            Upload your own image from your files or camera roll (iPad) to crop it, then choose its size and position.
           </p>
         </CardContent>
       </Card>
@@ -462,6 +521,13 @@ export default function SettingsPage() {
           )}
         </CardContent>
       </Card>
+
+      <BackgroundCropDialog
+        open={cropSrc !== null}
+        imageUrl={cropSrc ?? ""}
+        onCancel={() => setCropSrc(null)}
+        onConfirm={handleCropConfirm}
+      />
     </div>
   );
 }

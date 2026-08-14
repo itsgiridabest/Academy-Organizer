@@ -5,6 +5,8 @@
  * Mass Academy Study Hub API
  * OpenAPI spec version: 0.1.0
  */
+import type { UpdateSettingsBodyBackgroundFit } from "./updateSettingsBodyBackgroundFit";
+import type { UpdateSettingsBodyBackgroundPosition } from "./updateSettingsBodyBackgroundPosition";
 import type { UpdateSettingsBodyDashboardStyle } from "./updateSettingsBodyDashboardStyle";
 import type { UpdateSettingsBodyTextColor } from "./updateSettingsBodyTextColor";
 import type { UpdateSettingsBodyTheme } from "./updateSettingsBodyTheme";
@@ -17,4 +19,6 @@ export interface UpdateSettingsBody {
   textColor: UpdateSettingsBodyTextColor;
   background: string;
   customBackground: string;
+  backgroundFit: UpdateSettingsBodyBackgroundFit;
+  backgroundPosition: UpdateSettingsBodyBackgroundPosition;
 }

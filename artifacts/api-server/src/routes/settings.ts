@@ -16,6 +16,8 @@ const DEFAULTS = {
   textColor: "default",
   background: "none",
   customBackground: "",
+  backgroundFit: "cover",
+  backgroundPosition: "center",
 };
 
 function toSettings(row: {
@@ -26,6 +28,8 @@ function toSettings(row: {
   textColor: string;
   background: string;
   customBackground: string;
+  backgroundFit: string;
+  backgroundPosition: string;
 }) {
   return {
     canvasUrl: row.canvasUrl,
@@ -35,6 +39,8 @@ function toSettings(row: {
     textColor: row.textColor,
     background: row.background,
     customBackground: row.customBackground,
+    backgroundFit: row.backgroundFit,
+    backgroundPosition: row.backgroundPosition,
   };
 }
 

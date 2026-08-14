@@ -304,6 +304,31 @@ export const SettingsTextColor = {
   slate: "slate",
 } as const;
 
+export type SettingsBackgroundFit =
+  (typeof SettingsBackgroundFit)[keyof typeof SettingsBackgroundFit];
+
+export const SettingsBackgroundFit = {
+  cover: "cover",
+  contain: "contain",
+  stretch: "stretch",
+  tile: "tile",
+} as const;
+
+export type SettingsBackgroundPosition =
+  (typeof SettingsBackgroundPosition)[keyof typeof SettingsBackgroundPosition];
+
+export const SettingsBackgroundPosition = {
+  center: "center",
+  top: "top",
+  right: "right",
+  bottom: "bottom",
+  left: "left",
+  "top-left": "top-left",
+  "top-right": "top-right",
+  "bottom-left": "bottom-left",
+  "bottom-right": "bottom-right",
+} as const;
+
 export interface Settings {
   canvasUrl: string;
   canvasToken: string;
@@ -312,6 +337,8 @@ export interface Settings {
   textColor: SettingsTextColor;
   background: string;
   customBackground: string;
+  backgroundFit: SettingsBackgroundFit;
+  backgroundPosition: SettingsBackgroundPosition;
 }
 
 export type UpdateSettingsBodyDashboardStyle =
@@ -344,6 +371,31 @@ export const UpdateSettingsBodyTextColor = {
   slate: "slate",
 } as const;
 
+export type UpdateSettingsBodyBackgroundFit =
+  (typeof UpdateSettingsBodyBackgroundFit)[keyof typeof UpdateSettingsBodyBackgroundFit];
+
+export const UpdateSettingsBodyBackgroundFit = {
+  cover: "cover",
+  contain: "contain",
+  stretch: "stretch",
+  tile: "tile",
+} as const;
+
+export type UpdateSettingsBodyBackgroundPosition =
+  (typeof UpdateSettingsBodyBackgroundPosition)[keyof typeof UpdateSettingsBodyBackgroundPosition];
+
+export const UpdateSettingsBodyBackgroundPosition = {
+  center: "center",
+  top: "top",
+  right: "right",
+  bottom: "bottom",
+  left: "left",
+  "top-left": "top-left",
+  "top-right": "top-right",
+  "bottom-left": "bottom-left",
+  "bottom-right": "bottom-right",
+} as const;
+
 export interface UpdateSettingsBody {
   canvasUrl: string;
   canvasToken: string;
@@ -352,6 +404,8 @@ export interface UpdateSettingsBody {
   textColor: UpdateSettingsBodyTextColor;
   background: string;
   customBackground: string;
+  backgroundFit: UpdateSettingsBodyBackgroundFit;
+  backgroundPosition: UpdateSettingsBodyBackgroundPosition;
 }
 
 export type GpaCourseType = (typeof GpaCourseType)[keyof typeof GpaCourseType];

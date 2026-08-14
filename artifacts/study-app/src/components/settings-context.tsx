@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, useRef, type ReactNode, type CSSProperties } from "react";
 import { getSettings, updateSettings } from "@workspace/api-client-react";
+import { isValidBackgroundFit, isValidBackgroundPosition, type BackgroundFit, type BackgroundPosition } from "@/lib/background";
 
 export type DashboardStyle = "default" | "compact" | "focus" | "wide";
 export type ThemeMode = "light" | "dark";
@@ -51,6 +52,8 @@ export interface Settings {
   textColor: TextColorId;
   background: string;
   customBackground: string;
+  backgroundFit: BackgroundFit;
+  backgroundPosition: BackgroundPosition;
 }
 
 const DEFAULTS: Settings = {
@@ -61,6 +64,8 @@ const DEFAULTS: Settings = {
   textColor: "default",
   background: "none",
   customBackground: "",
+  backgroundFit: "cover",
+  backgroundPosition: "center",
 };
 
 interface SettingsContextValue {
@@ -72,6 +77,8 @@ interface SettingsContextValue {
   setTextColor: (textColor: TextColorId) => void;
   setBackground: (background: string) => void;
   setCustomBackground: (dataUrl: string) => void;
+  setBackgroundFit: (fit: BackgroundFit) => void;
+  setBackgroundPosition: (position: BackgroundPosition) => void;
 }
 
 const SettingsContext = createContext<SettingsContextValue | undefined>(undefined);
@@ -116,6 +123,8 @@ function sanitizeSettings(raw: unknown): Settings | null {
     textColor: r.textColor,
     background: typeof r.background === "string" ? r.background : "none",
     customBackground: typeof r.customBackground === "string" ? r.customBackground : "",
+    backgroundFit: isValidBackgroundFit(r.backgroundFit) ? r.backgroundFit : "cover",
+    backgroundPosition: isValidBackgroundPosition(r.backgroundPosition) ? r.backgroundPosition : "center",
   };
 }
 
@@ -256,6 +265,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [updateSettingsState],
   );
 
+  const setBackgroundFit = useCallback(
+    (backgroundFit: BackgroundFit) => updateSettingsState({ backgroundFit }),
+    [updateSettingsState],
+  );
+
+  const setBackgroundPosition = useCallback(
+    (backgroundPosition: BackgroundPosition) => updateSettingsState({ backgroundPosition }),
+    [updateSettingsState],
+  );
+
   return (
     <SettingsContext.Provider
       value={{
@@ -267,6 +286,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setTextColor,
         setBackground,
         setCustomBackground,
+        setBackgroundFit,
+        setBackgroundPosition,
       }}
     >
       {children}

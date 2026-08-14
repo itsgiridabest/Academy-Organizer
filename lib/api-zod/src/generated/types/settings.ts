@@ -5,6 +5,8 @@
  * Mass Academy Study Hub API
  * OpenAPI spec version: 0.1.0
  */
+import type { SettingsBackgroundFit } from "./settingsBackgroundFit";
+import type { SettingsBackgroundPosition } from "./settingsBackgroundPosition";
 import type { SettingsDashboardStyle } from "./settingsDashboardStyle";
 import type { SettingsTextColor } from "./settingsTextColor";
 import type { SettingsTheme } from "./settingsTheme";
@@ -17,4 +19,6 @@ export interface Settings {
   textColor: SettingsTextColor;
   background: string;
   customBackground: string;
+  backgroundFit: SettingsBackgroundFit;
+  backgroundPosition: SettingsBackgroundPosition;
 }

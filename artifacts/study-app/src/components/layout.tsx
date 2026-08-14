@@ -8,6 +8,7 @@ import {
 import { cn } from "@/lib/utils";
 import { useBackground } from "@/components/background-context";
 import { useSettings, textColorStyleVars } from "@/components/settings-context";
+import { backgroundStyle } from "@/lib/background";
 
 interface LayoutProps {
   children: ReactNode;
@@ -220,11 +221,14 @@ export function Layout({ children }: LayoutProps) {
           </button>
         </div>
 
-        {/* Background image layer */}
+        {/* Background image layer — scoped to the content area (not the sidebar) */}
         {background.url && (
           <div
-            className="absolute inset-0 z-0 bg-cover bg-center bg-fixed"
-            style={{ backgroundImage: `url(${background.url})` }}
+            className="absolute inset-0 z-0"
+            style={{
+              backgroundImage: `url(${background.url})`,
+              ...backgroundStyle(settings.backgroundFit, settings.backgroundPosition),
+            }}
           />
         )}
         {/* Overlay for readability */}
