@@ -13,6 +13,9 @@ export const assignmentsTable = pgTable("assignments", {
   status: text("status").notNull().default("pending"),
   grade: text("grade"),
   completedAt: timestamp("completed_at"),
+  canvasCourseId: integer("canvas_course_id"),
+  canvasAssignmentId: integer("canvas_assignment_id"),
+  submissionTypes: text("submission_types"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -33,6 +33,9 @@ router.get("/assignments", async (req, res) => {
       status: assignmentsTable.status,
       grade: assignmentsTable.grade,
       completedAt: assignmentsTable.completedAt,
+      canvasCourseId: assignmentsTable.canvasCourseId,
+      canvasAssignmentId: assignmentsTable.canvasAssignmentId,
+      submissionTypes: assignmentsTable.submissionTypes,
       createdAt: assignmentsTable.createdAt,
       subject: {
         id: subjectsTable.id,
@@ -71,6 +74,9 @@ router.get("/assignments/:id", async (req, res) => {
       status: assignmentsTable.status,
       grade: assignmentsTable.grade,
       completedAt: assignmentsTable.completedAt,
+      canvasCourseId: assignmentsTable.canvasCourseId,
+      canvasAssignmentId: assignmentsTable.canvasAssignmentId,
+      submissionTypes: assignmentsTable.submissionTypes,
       createdAt: assignmentsTable.createdAt,
       subject: {
         id: subjectsTable.id,

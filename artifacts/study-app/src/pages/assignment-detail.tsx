@@ -29,6 +29,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format, parseISO, isPast, isToday, differenceInDays } from "date-fns";
 import { cn } from "@/lib/utils";
 import { AssignmentForm, PRIORITY_CONFIG } from "./assignments";
+import { TurnInDialog, canSubmitToCanvas } from "@/components/turn-in-dialog";
 
 export default function AssignmentDetailPage() {
   const { id } = useParams();
@@ -37,6 +38,7 @@ export default function AssignmentDetailPage() {
   const { toast } = useToast();
   const assignmentId = Number(id);
   const [editOpen, setEditOpen] = useState(false);
+  const [turnInOpen, setTurnInOpen] = useState(false);
 
   const { data: assignment, isLoading, error } = useGetAssignment(assignmentId, {
     query: { queryKey: getGetAssignmentQueryKey(assignmentId) },
@@ -104,6 +106,19 @@ export default function AssignmentDetailPage() {
     </span>
   );
 
+  const markComplete = () =>
+    updateAssignment({ id: assignment.id, data: { status: "completed" } });
+
+  const handleToggleComplete = () => {
+    if (completed) {
+      updateAssignment({ id: assignment.id, data: { status: "pending" } });
+    } else if (canSubmitToCanvas(assignment)) {
+      setTurnInOpen(true);
+    } else {
+      markComplete();
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Breadcrumb */}
@@ -165,10 +180,7 @@ export default function AssignmentDetailPage() {
               <Button
                 variant={completed ? "outline" : "default"}
                 className="gap-2"
-                onClick={() => updateAssignment({
-                  id: assignment.id,
-                  data: { status: completed ? "pending" : "completed" },
-                })}
+                onClick={handleToggleComplete}
               >
                 {completed ? (
                   <><Circle className="w-4 h-4" /> Mark Pending</>
@@ -323,6 +335,17 @@ export default function AssignmentDetailPage() {
           />
         </DialogContent>
       </Dialog>
+
+      <TurnInDialog
+        assignment={assignment}
+        open={turnInOpen}
+        onOpenChange={setTurnInOpen}
+        onComplete={() => {
+          setTurnInOpen(false);
+          markComplete();
+          toast({ title: "Turned in on Canvas ✓" });
+        }}
+      />
     </div>
   );
 }

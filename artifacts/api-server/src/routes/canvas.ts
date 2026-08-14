@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, subjectsTable, assignmentsTable } from "@workspace/db";
+import { db, subjectsTable, assignmentsTable, settingsTable } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 
 const router = Router();
@@ -36,6 +36,8 @@ interface CanvasAssignment {
   description?: string;
   due_at?: string | null;
   points_possible?: number;
+  course_id?: number;
+  submission_types?: string[];
 }
 
 async function canvasFetch(
@@ -176,6 +178,9 @@ router.post("/canvas/sync", async (req, res) => {
           .set({
             description: a.description ?? undefined,
             dueDate: a.due_at ? new Date(a.due_at) : undefined,
+            canvasCourseId: course.id,
+            canvasAssignmentId: a.id,
+            submissionTypes: JSON.stringify(a.submission_types ?? []),
           })
           .where(eq(assignmentsTable.id, existingAssign.id));
         assignmentsSkipped++;
@@ -189,6 +194,9 @@ router.post("/canvas/sync", async (req, res) => {
         dueDate: a.due_at ? new Date(a.due_at) : undefined,
         priority: "medium",
         status: "pending",
+        canvasCourseId: course.id,
+        canvasAssignmentId: a.id,
+        submissionTypes: JSON.stringify(a.submission_types ?? []),
       });
       assignmentsCreated++;
     }
@@ -201,6 +209,138 @@ router.post("/canvas/sync", async (req, res) => {
     assignmentsCreated,
     assignmentsSkipped,
   });
+});
+
+async function getCanvasCredentialsFromSettings(): Promise<{ canvasUrl: string; canvasToken: string }> {
+  const [row] = await db.select().from(settingsTable).where(eq(settingsTable.id, 1));
+  if (!row || !row.canvasUrl || !row.canvasToken) {
+    throw new Error("Canvas credentials are not configured. Save them in Settings first.");
+  }
+  return { canvasUrl: row.canvasUrl.trim(), canvasToken: row.canvasToken.trim() };
+}
+
+async function getLinkedCanvasAssignment(assignmentId: number) {
+  const [assignment] = await db
+    .select()
+    .from(assignmentsTable)
+    .where(eq(assignmentsTable.id, assignmentId));
+  if (!assignment) throw new Error("Assignment not found");
+  if (!assignment.canvasCourseId || !assignment.canvasAssignmentId) {
+    throw new Error("This assignment is not linked to a Canvas assignment. Sync from Canvas first.");
+  }
+  return assignment;
+}
+
+router.post("/canvas/turn-in", async (req, res) => {
+  const body = (req.body ?? {}) as {
+    assignmentId?: number;
+    submissionType?: string;
+    body?: string;
+    url?: string;
+    fileIds?: number[];
+  };
+  if (!body.assignmentId || !body.submissionType) {
+    return res.status(400).json({ error: "assignmentId and submissionType are required" });
+  }
+
+  const { canvasUrl, canvasToken } = await getCanvasCredentialsFromSettings();
+  const assignment = await getLinkedCanvasAssignment(body.assignmentId);
+
+  const params = new URLSearchParams();
+  params.set("submission[submission_type]", body.submissionType);
+  if (body.submissionType === "online_text_entry") {
+    params.set("submission[body]", body.body ?? "");
+  }
+  if (body.submissionType === "online_url" && body.url) {
+    params.set("submission[url]", body.url);
+  }
+  (body.fileIds ?? []).forEach((id, i) => {
+    params.set(`submission[file_ids][${i}]`, String(id));
+  });
+
+  const base = canvasUrl.replace(/\/$/, "");
+  const resp = await fetch(
+    `${base}/api/v1/courses/${assignment.canvasCourseId}/assignments/${assignment.canvasAssignmentId}/submissions`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${canvasToken}` },
+      body: params,
+    },
+  );
+
+  if (!resp.ok) {
+    throw new Error(`Canvas submission failed (${resp.status})`);
+  }
+
+  return res.json({ ok: true });
+});
+
+router.post("/canvas/upload", async (req, res) => {
+  const body = (req.body ?? {}) as {
+    assignmentId?: number;
+    fileName?: string;
+    contentType?: string;
+    dataBase64?: string;
+  };
+  if (!body.assignmentId || !body.fileName || !body.dataBase64) {
+    return res.status(400).json({ error: "assignmentId, fileName, and dataBase64 are required" });
+  }
+
+  const { canvasUrl, canvasToken } = await getCanvasCredentialsFromSettings();
+  const assignment = await getLinkedCanvasAssignment(body.assignmentId);
+
+  const fileBytes = Buffer.from(body.dataBase64, "base64");
+  const base = canvasUrl.replace(/\/$/, "");
+  const contentType = body.contentType || "application/octet-stream";
+
+  // Step 1: ask Canvas for an upload location
+  const qs = new URLSearchParams({
+    name: body.fileName,
+    size: String(fileBytes.length),
+    content_type: contentType,
+  });
+  const step1 = await fetch(
+    `${base}/api/v1/courses/${assignment.canvasCourseId}/assignments/${assignment.canvasAssignmentId}/submissions/self/files?${qs.toString()}`,
+    { method: "POST", headers: { Authorization: `Bearer ${canvasToken}` } },
+  );
+  if (!step1.ok) {
+    throw new Error(`Canvas upload init failed (${step1.status})`);
+  }
+  const fileInfo = (await step1.json()) as {
+    id: number;
+    upload_url: string;
+    upload_params?: Record<string, string>;
+  };
+
+  // Step 2: upload the file bytes to the returned URL (multipart, no auth)
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fileInfo.upload_params ?? {})) {
+    form.append(key, value);
+  }
+  form.append("file", new Blob([fileBytes], { type: contentType }), body.fileName);
+
+  const step2 = await fetch(fileInfo.upload_url, {
+    method: "POST",
+    body: form,
+    redirect: "manual",
+  });
+  if (step2.status >= 400) {
+    throw new Error(`Canvas file upload failed (${step2.status})`);
+  }
+
+  // Step 3: follow the redirect back to Canvas to finalize the upload
+  const location = step2.headers.get("location");
+  if (location) {
+    const finalizeUrl = location.startsWith("http") ? location : `${base}${location}`;
+    const finalize = await fetch(finalizeUrl, {
+      headers: { Authorization: `Bearer ${canvasToken}` },
+    });
+    if (finalize.status >= 400) {
+      throw new Error(`Canvas upload finalize failed (${finalize.status})`);
+    }
+  }
+
+  return res.json({ fileId: fileInfo.id });
 });
 
 export default router;

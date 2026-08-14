@@ -53,6 +53,9 @@ export interface Assignment {
   status: AssignmentStatus;
   grade?: string;
   completedAt?: string;
+  canvasCourseId?: number;
+  canvasAssignmentId?: number;
+  submissionTypes?: string;
   createdAt: string;
   subject?: Subject;
 }

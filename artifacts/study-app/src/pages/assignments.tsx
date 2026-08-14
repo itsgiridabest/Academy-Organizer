@@ -35,6 +35,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format, parseISO, isBefore, isToday, differenceInDays, startOfDay, startOfWeek, subWeeks, addWeeks } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Stagger, StaggerItem, ConfettiBurst } from "@/components/motion-utils";
+import { TurnInDialog, canSubmitToCanvas } from "@/components/turn-in-dialog";
 
 type Priority = "low" | "medium" | "high";
 type Status = "pending" | "in_progress" | "completed";
@@ -456,6 +457,7 @@ export default function Assignments() {
   }>(null);
   const [filterSubject, setFilterSubject] = useState<string>("all");
   const [celebrateKey, setCelebrateKey] = useState(0);
+  const [turnInAssignment, setTurnInAssignment] = useState<Assignment | null>(null);
 
   const { data: subjects } = useListSubjects({ query: { queryKey: getListSubjectsQueryKey() } });
   const { data: assignments, isLoading } = useListAssignments(
@@ -500,18 +502,39 @@ export default function Assignments() {
   const tabCount = (key: TabKey) =>
     sectionsByTab[key].reduce((total, section) => total + section.items.length, 0);
 
+  const markComplete = (a: Assignment) => {
+    setCelebrateKey((k) => k + 1);
+    updateAssignment({ id: a.id, data: { status: "completed" } });
+  };
+
   const toggleComplete = (a: Assignment) => {
-    const completing = a.status !== "completed";
-    if (completing) setCelebrateKey((k) => k + 1);
-    updateAssignment({
-      id: a.id,
-      data: { status: a.status === "completed" ? "pending" : "completed" },
-    });
+    if (a.status === "completed") {
+      updateAssignment({ id: a.id, data: { status: "pending" } });
+    } else if (canSubmitToCanvas(a)) {
+      setTurnInAssignment(a);
+    } else {
+      markComplete(a);
+    }
   };
 
   return (
     <div className="space-y-6">
       <ConfettiBurst fireKey={celebrateKey} />
+      {turnInAssignment && (
+        <TurnInDialog
+          assignment={turnInAssignment}
+          open
+          onOpenChange={(o) => !o && setTurnInAssignment(null)}
+          onComplete={() => {
+            const a = turnInAssignment;
+            setTurnInAssignment(null);
+            if (a) {
+              markComplete(a);
+              toast({ title: "Turned in on Canvas ✓" });
+            }
+          }}
+        />
+      )}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">Assignments</h2>

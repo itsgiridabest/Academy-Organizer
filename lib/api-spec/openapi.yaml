@@ -748,6 +748,12 @@ components:
         completedAt:
           type: string
           format: date-time
+        canvasCourseId:
+          type: integer
+        canvasAssignmentId:
+          type: integer
+        submissionTypes:
+          type: string
         createdAt:
           type: string
           format: date-time

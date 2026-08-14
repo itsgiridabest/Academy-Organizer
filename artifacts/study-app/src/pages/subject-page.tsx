@@ -21,6 +21,7 @@ import { format, parseISO, isPast } from "date-fns";
 import { cn } from "@/lib/utils";
 import { AssignmentForm, DueDateLabel, PRIORITY_CONFIG } from "./assignments";
 import type { Assignment } from "@workspace/api-client-react";
+import { TurnInDialog, canSubmitToCanvas } from "@/components/turn-in-dialog";
 
 export default function SubjectPage() {
   const { id } = useParams();
@@ -29,6 +30,7 @@ export default function SubjectPage() {
   const { toast } = useToast();
   const subjectId = Number(id);
   const [addOpen, setAddOpen] = useState(false);
+  const [turnInAssignment, setTurnInAssignment] = useState<Assignment | null>(null);
 
   const { data: subject, isLoading: loadingSubject, error: subjectError } = useGetSubject(subjectId, {
     query: { queryKey: getGetSubjectQueryKey(subjectId) },
@@ -68,10 +70,13 @@ export default function SubjectPage() {
   const overdueCount = list.filter((a) => a.dueDate && isPast(parseISO(a.dueDate)) && a.status !== "completed").length;
 
   const toggleComplete = (a: Assignment) => {
-    updateAssignment({
-      id: a.id,
-      data: { status: a.status === "completed" ? "pending" : "completed" },
-    });
+    if (a.status === "completed") {
+      updateAssignment({ id: a.id, data: { status: "pending" } });
+    } else if (canSubmitToCanvas(a)) {
+      setTurnInAssignment(a);
+    } else {
+      updateAssignment({ id: a.id, data: { status: "completed" } });
+    }
   };
 
   return (
@@ -236,6 +241,22 @@ export default function SubjectPage() {
           </div>
         </>
       ) : null}
+
+      {turnInAssignment && (
+        <TurnInDialog
+          assignment={turnInAssignment}
+          open
+          onOpenChange={(o) => !o && setTurnInAssignment(null)}
+          onComplete={() => {
+            const a = turnInAssignment;
+            setTurnInAssignment(null);
+            if (a) {
+              updateAssignment({ id: a.id, data: { status: "completed" } });
+              toast({ title: "Turned in on Canvas ✓" });
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

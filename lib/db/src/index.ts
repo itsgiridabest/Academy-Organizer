@@ -76,6 +76,9 @@ async function ensureSchema() {
       status text NOT NULL DEFAULT 'pending',
       grade text,
       completed_at timestamp,
+      canvas_course_id integer,
+      canvas_assignment_id integer,
+      submission_types text,
       created_at timestamp NOT NULL DEFAULT now()
     );
 
@@ -154,6 +157,9 @@ async function ensureSchema() {
     ALTER TABLE assignments ADD COLUMN IF NOT EXISTS status text NOT NULL DEFAULT 'pending';
     ALTER TABLE assignments ADD COLUMN IF NOT EXISTS grade text;
     ALTER TABLE assignments ADD COLUMN IF NOT EXISTS completed_at timestamp;
+    ALTER TABLE assignments ADD COLUMN IF NOT EXISTS canvas_course_id integer;
+    ALTER TABLE assignments ADD COLUMN IF NOT EXISTS canvas_assignment_id integer;
+    ALTER TABLE assignments ADD COLUMN IF NOT EXISTS submission_types text;
     ALTER TABLE assignments ADD COLUMN IF NOT EXISTS created_at timestamp NOT NULL DEFAULT now();
 
     ALTER TABLE notes ADD COLUMN IF NOT EXISTS subject_id integer;
