@@ -10,6 +10,9 @@
     "vercel-build": "node build-vercel.mjs"
   },
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "devDependencies": {
     "esbuild": "0.27.3",
     "esbuild-plugin-pino": "^2.3.3",
