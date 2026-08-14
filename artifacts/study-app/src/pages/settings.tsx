@@ -1,4 +1,4 @@
-import { useState, useRef, type ChangeEvent } from "react";
+import { useState, useRef, useEffect, type ChangeEvent } from "react";
 import { Lock, Globe, Palette, Layout, CheckCircle2, Save, Trash2, Eye, EyeOff, Sun, Moon, Type, ImagePlus, RefreshCw } from "lucide-react";
 import { useBackground, PRESETS } from "@/components/background-context";
 import { useSettings, TEXT_COLOR_PRESETS, type DashboardStyle, type ThemeMode } from "@/components/settings-context";
@@ -56,6 +56,12 @@ export default function SettingsPage() {
   const [canvasUrl, setCanvasUrl] = useState(settings.canvasUrl);
   const [canvasToken, setCanvasToken] = useState(settings.canvasToken);
   const [showToken, setShowToken] = useState(false);
+
+  // Keep the inputs in sync when settings hydrate from the database.
+  useEffect(() => {
+    setCanvasUrl(settings.canvasUrl);
+    setCanvasToken(settings.canvasToken);
+  }, [settings.canvasUrl, settings.canvasToken]);
   const [isSaved, setIsSaved] = useState(false);
   const [cropSrc, setCropSrc] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);

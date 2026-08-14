@@ -206,8 +206,23 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
           persist(settingsRef.current);
           return;
         }
-        applySettings(clean);
-        saveToLocalStorage(clean);
+        // Preserve locally-saved Canvas credentials if the server has none,
+        // so a saved API key isn't wiped when the DB hasn't stored it yet.
+        const local = settingsRef.current;
+        const hasLocalCreds = !!(local.canvasUrl || local.canvasToken);
+        const remoteMissingCreds = !clean.canvasUrl && !clean.canvasToken;
+        const merged: Settings = {
+          ...clean,
+          canvasUrl: clean.canvasUrl || local.canvasUrl,
+          canvasToken: clean.canvasToken || local.canvasToken,
+        };
+        applySettings(merged);
+        saveToLocalStorage(merged);
+        if (hasLocalCreds && remoteMissingCreds) {
+          // Push saved credentials to the DB so Canvas turn-in (which reads from
+          // the DB) can find them.
+          persist(merged);
+        }
       })
       .catch(() => {
         // API unavailable — keep the localStorage/defaults value.
