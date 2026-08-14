@@ -21,4 +21,6 @@ export interface Settings {
   customBackground: string;
   backgroundFit: SettingsBackgroundFit;
   backgroundPosition: SettingsBackgroundPosition;
+  autoSyncEnabled: boolean;
+  lastSyncAt: string | null;
 }

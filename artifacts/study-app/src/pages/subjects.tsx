@@ -17,11 +17,12 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Plus, Pencil, Trash2, Library, GraduationCap, RefreshCw, CheckCircle2, AlertCircle, ChevronRight } from "lucide-react";
+import { Plus, Pencil, Trash2, Library, GraduationCap, RefreshCw, CheckCircle2, AlertCircle, ChevronRight, Clock } from "lucide-react";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useSettings } from "@/components/settings-context";
 import { customFetch } from "@workspace/api-client-react";
+import { formatDistanceToNow, parseISO } from "date-fns";
 
 const COLORS = [
   "#C15F3C", "#D97706", "#1C6BBB", "#557A46",
@@ -97,7 +98,7 @@ export default function Subjects() {
   const [, navigate] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { settings, setCanvasCredentials } = useSettings();
+  const { settings, setCanvasCredentials, setLastSyncAt } = useSettings();
   const [addOpen, setAddOpen] = useState(false);
   const [canvasOpen, setCanvasOpen] = useState(false);
   const [canvasUrl, setCanvasUrl] = useState(settings.canvasUrl);
@@ -116,10 +117,11 @@ export default function Subjects() {
   }>(null);
   const autoSynced = useRef(false);
 
-  // Auto-sync on page refresh when credentials are saved
+  // Auto-sync on page refresh when credentials are saved and toggle is on
   useEffect(() => {
     if (autoSynced.current) return;
     if (!settings.canvasUrl || !settings.canvasToken) return;
+    if (!settings.autoSyncEnabled) return;
     autoSynced.current = true;
 
     const doAutoSync = async () => {
@@ -136,6 +138,7 @@ export default function Subjects() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ canvasUrl: settings.canvasUrl, canvasToken: settings.canvasToken }),
         });
+        setLastSyncAt(new Date().toISOString());
         queryClient.invalidateQueries({ queryKey: getListSubjectsQueryKey() });
         toast({ title: `Auto-synced ${res.coursesFound} courses, ${res.assignmentsCreated} assignments` });
       } catch {
@@ -146,7 +149,7 @@ export default function Subjects() {
     };
 
     doAutoSync();
-  }, [settings.canvasUrl, settings.canvasToken]);
+  }, [settings.canvasUrl, settings.canvasToken, settings.autoSyncEnabled]);
 
   const handleCanvasSync = async () => {
     setSyncing(true);
@@ -165,8 +168,9 @@ export default function Subjects() {
         body: JSON.stringify({ canvasUrl, canvasToken }),
       });
       setSyncResult(res);
-      // Save credentials on successful sync
+      // Save credentials and timestamp on successful sync
       setCanvasCredentials(canvasUrl, canvasToken);
+      setLastSyncAt(new Date().toISOString());
       queryClient.invalidateQueries({ queryKey: getListSubjectsQueryKey() });
       toast({ title: `Synced ${res.coursesFound} courses, ${res.assignmentsCreated} assignments` });
     } catch (err) {
@@ -235,7 +239,15 @@ export default function Subjects() {
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-bold tracking-tight">Subjects</h2>
           <p className="text-muted-foreground mt-1">Manage your courses and classes.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
+          {settings.lastSyncAt && (
+            <span className="hidden sm:flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/50 rounded-lg px-2.5 py-1.5">
+              <Clock className="h-3 w-3" />
+              <span className="font-mono">
+                {formatDistanceToNow(parseISO(settings.lastSyncAt), { addSuffix: true })}
+              </span>
+            </span>
+          )}
           <Dialog open={canvasOpen} onOpenChange={(open) => { setCanvasOpen(open); if (!open) { setSyncResult(null); setSyncError(null); } else { setCanvasUrl(settings.canvasUrl); setCanvasToken(settings.canvasToken); } }}>
             <DialogTrigger asChild>
               <Button variant="outline" className="gap-2">

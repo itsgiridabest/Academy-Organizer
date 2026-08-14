@@ -339,6 +339,8 @@ export interface Settings {
   customBackground: string;
   backgroundFit: SettingsBackgroundFit;
   backgroundPosition: SettingsBackgroundPosition;
+  autoSyncEnabled: boolean;
+  lastSyncAt: string | null;
 }
 
 export type UpdateSettingsBodyDashboardStyle =
@@ -406,6 +408,8 @@ export interface UpdateSettingsBody {
   customBackground: string;
   backgroundFit: UpdateSettingsBodyBackgroundFit;
   backgroundPosition: UpdateSettingsBodyBackgroundPosition;
+  autoSyncEnabled: boolean;
+  lastSyncAt: string | null;
 }
 
 export type GpaCourseType = (typeof GpaCourseType)[keyof typeof GpaCourseType];

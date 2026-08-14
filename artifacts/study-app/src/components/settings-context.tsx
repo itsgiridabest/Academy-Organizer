@@ -54,6 +54,8 @@ export interface Settings {
   customBackground: string;
   backgroundFit: BackgroundFit;
   backgroundPosition: BackgroundPosition;
+  autoSyncEnabled: boolean;
+  lastSyncAt: string | null;
 }
 
 const DEFAULTS: Settings = {
@@ -66,6 +68,8 @@ const DEFAULTS: Settings = {
   customBackground: "",
   backgroundFit: "cover",
   backgroundPosition: "center",
+  autoSyncEnabled: true,
+  lastSyncAt: null,
 };
 
 interface SettingsContextValue {
@@ -79,6 +83,8 @@ interface SettingsContextValue {
   setCustomBackground: (dataUrl: string) => void;
   setBackgroundFit: (fit: BackgroundFit) => void;
   setBackgroundPosition: (position: BackgroundPosition) => void;
+  setAutoSyncEnabled: (enabled: boolean) => void;
+  setLastSyncAt: (iso: string) => void;
 }
 
 const SettingsContext = createContext<SettingsContextValue | undefined>(undefined);
@@ -125,6 +131,8 @@ function sanitizeSettings(raw: unknown): Settings | null {
     customBackground: typeof r.customBackground === "string" ? r.customBackground : "",
     backgroundFit: isValidBackgroundFit(r.backgroundFit) ? r.backgroundFit : "cover",
     backgroundPosition: isValidBackgroundPosition(r.backgroundPosition) ? r.backgroundPosition : "center",
+    autoSyncEnabled: typeof r.autoSyncEnabled === "boolean" ? r.autoSyncEnabled : true,
+    lastSyncAt: typeof r.lastSyncAt === "string" ? r.lastSyncAt : null,
   };
 }
 
@@ -275,6 +283,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     [updateSettingsState],
   );
 
+  const setAutoSyncEnabled = useCallback(
+    (autoSyncEnabled: boolean) => updateSettingsState({ autoSyncEnabled }),
+    [updateSettingsState],
+  );
+
+  const setLastSyncAt = useCallback(
+    (lastSyncAt: string) => updateSettingsState({ lastSyncAt }),
+    [updateSettingsState],
+  );
+
   return (
     <SettingsContext.Provider
       value={{
@@ -288,6 +306,8 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         setCustomBackground,
         setBackgroundFit,
         setBackgroundPosition,
+        setAutoSyncEnabled,
+        setLastSyncAt,
       }}
     >
       {children}

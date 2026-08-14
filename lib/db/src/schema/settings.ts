@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, boolean, timestamp } from "drizzle-orm/pg-core";
 
 // Single-user app: one row (id = 1) holds all user preferences.
 export const settingsTable = pgTable("settings", {
@@ -12,6 +12,8 @@ export const settingsTable = pgTable("settings", {
   customBackground: text("custom_background").notNull().default(""),
   backgroundFit: text("background_fit").notNull().default("cover"),
   backgroundPosition: text("background_position").notNull().default("center"),
+  autoSyncEnabled: boolean("auto_sync_enabled").notNull().default(true),
+  lastSyncAt: text("last_sync_at"),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 

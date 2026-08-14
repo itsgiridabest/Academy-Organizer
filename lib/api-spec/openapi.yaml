@@ -1064,7 +1064,12 @@ components:
         backgroundPosition:
           type: string
           enum: [center, top, right, bottom, left, top-left, top-right, bottom-left, bottom-right]
-      required: [canvasUrl, canvasToken, dashboardStyle, theme, textColor, background, customBackground, backgroundFit, backgroundPosition]
+        autoSyncEnabled:
+          type: boolean
+        lastSyncAt:
+          type: string
+          nullable: true
+      required: [canvasUrl, canvasToken, dashboardStyle, theme, textColor, background, customBackground, backgroundFit, backgroundPosition, autoSyncEnabled, lastSyncAt]
 
     UpdateSettingsBody:
       type: object
@@ -1092,7 +1097,12 @@ components:
         backgroundPosition:
           type: string
           enum: [center, top, right, bottom, left, top-left, top-right, bottom-left, bottom-right]
-      required: [canvasUrl, canvasToken, dashboardStyle, theme, textColor, background, customBackground, backgroundFit, backgroundPosition]
+        autoSyncEnabled:
+          type: boolean
+        lastSyncAt:
+          type: string
+          nullable: true
+      required: [canvasUrl, canvasToken, dashboardStyle, theme, textColor, background, customBackground, backgroundFit, backgroundPosition, autoSyncEnabled, lastSyncAt]
 
     GpaCourse:
       type: object

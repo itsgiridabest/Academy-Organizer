@@ -600,6 +600,8 @@ export const GetSettingsResponse = zod.object({
     "bottom-left",
     "bottom-right",
   ]),
+  autoSyncEnabled: zod.boolean(),
+  lastSyncAt: zod.string().nullable(),
 });
 
 /**
@@ -632,6 +634,8 @@ export const UpdateSettingsBody = zod.object({
     "bottom-left",
     "bottom-right",
   ]),
+  autoSyncEnabled: zod.boolean(),
+  lastSyncAt: zod.string().nullable(),
 });
 
 export const UpdateSettingsResponse = zod.object({
@@ -661,6 +665,8 @@ export const UpdateSettingsResponse = zod.object({
     "bottom-left",
     "bottom-right",
   ]),
+  autoSyncEnabled: zod.boolean(),
+  lastSyncAt: zod.string().nullable(),
 });
 
 /**

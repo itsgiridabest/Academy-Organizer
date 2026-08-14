@@ -125,6 +125,8 @@ async function ensureSchema() {
       custom_background text NOT NULL DEFAULT '',
       background_fit text NOT NULL DEFAULT 'cover',
       background_position text NOT NULL DEFAULT 'center',
+      auto_sync_enabled boolean NOT NULL DEFAULT true,
+      last_sync_at text,
       updated_at timestamp NOT NULL DEFAULT now()
     );
 
@@ -186,6 +188,8 @@ async function ensureSchema() {
     ALTER TABLE settings ADD COLUMN IF NOT EXISTS custom_background text NOT NULL DEFAULT '';
     ALTER TABLE settings ADD COLUMN IF NOT EXISTS background_fit text NOT NULL DEFAULT 'cover';
     ALTER TABLE settings ADD COLUMN IF NOT EXISTS background_position text NOT NULL DEFAULT 'center';
+    ALTER TABLE settings ADD COLUMN IF NOT EXISTS auto_sync_enabled boolean NOT NULL DEFAULT true;
+    ALTER TABLE settings ADD COLUMN IF NOT EXISTS last_sync_at text;
     ALTER TABLE settings ADD COLUMN IF NOT EXISTS updated_at timestamp NOT NULL DEFAULT now();
 
     ALTER TABLE gpa_courses ADD COLUMN IF NOT EXISTS name text;

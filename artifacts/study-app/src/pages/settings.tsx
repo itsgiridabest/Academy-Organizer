@@ -1,5 +1,5 @@
 import { useState, useRef, type ChangeEvent } from "react";
-import { Lock, Globe, Palette, Layout, CheckCircle2, Save, Trash2, Eye, EyeOff, Sun, Moon, Type, ImagePlus } from "lucide-react";
+import { Lock, Globe, Palette, Layout, CheckCircle2, Save, Trash2, Eye, EyeOff, Sun, Moon, Type, ImagePlus, RefreshCw } from "lucide-react";
 import { useBackground, PRESETS } from "@/components/background-context";
 import { useSettings, TEXT_COLOR_PRESETS, type DashboardStyle, type ThemeMode } from "@/components/settings-context";
 import { BackgroundCropDialog } from "@/components/background-crop-dialog";
@@ -10,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { formatDistanceToNow, parseISO } from "date-fns";
 
 const DASHBOARD_STYLES: { id: DashboardStyle; label: string; description: string; icon: string }[] = [
   { id: "default", label: "Default", description: "Centered content with editorial styling", icon: "📐" },
@@ -48,7 +50,7 @@ async function readFileAsDataUrl(file: File): Promise<string> {
 
 export default function SettingsPage() {
   const { background, setBackground } = useBackground();
-  const { settings, setCanvasCredentials, clearCanvasCredentials, setDashboardStyle, setTheme, setTextColor, setCustomBackground, setBackgroundFit, setBackgroundPosition } = useSettings();
+  const { settings, setCanvasCredentials, clearCanvasCredentials, setDashboardStyle, setTheme, setTextColor, setCustomBackground, setBackgroundFit, setBackgroundPosition, setAutoSyncEnabled } = useSettings();
   const { toast } = useToast();
 
   const [canvasUrl, setCanvasUrl] = useState(settings.canvasUrl);
@@ -518,6 +520,29 @@ export default function SettingsPage() {
                 to sync your courses.
               </p>
             </div>
+          )}
+
+          {/* Auto-sync toggle */}
+          <div className="flex items-center justify-between rounded-lg bg-muted/40 border border-border/60 p-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-green-500/10 text-green-500">
+                <RefreshCw className="h-4 w-4" />
+              </div>
+              <div>
+                <p className="text-sm font-medium">Auto-sync on page load</p>
+                <p className="text-xs text-muted-foreground">
+                  Automatically sync Canvas courses and assignments when you open the Subjects page.
+                </p>
+              </div>
+            </div>
+            <Switch checked={settings.autoSyncEnabled} onCheckedChange={setAutoSyncEnabled} />
+          </div>
+
+          {/* Last sync timestamp */}
+          {settings.lastSyncAt && (
+            <p className="text-xs text-muted-foreground text-center">
+              Last synced: {formatDistanceToNow(parseISO(settings.lastSyncAt), { addSuffix: true })}
+            </p>
           )}
         </CardContent>
       </Card>

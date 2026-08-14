@@ -18,6 +18,8 @@ const DEFAULTS = {
   customBackground: "",
   backgroundFit: "cover",
   backgroundPosition: "center",
+  autoSyncEnabled: true,
+  lastSyncAt: null,
 };
 
 function toSettings(row: {
@@ -30,6 +32,8 @@ function toSettings(row: {
   customBackground: string;
   backgroundFit: string;
   backgroundPosition: string;
+  autoSyncEnabled: boolean;
+  lastSyncAt: string | null;
 }) {
   return {
     canvasUrl: row.canvasUrl,
@@ -41,6 +45,8 @@ function toSettings(row: {
     customBackground: row.customBackground,
     backgroundFit: row.backgroundFit,
     backgroundPosition: row.backgroundPosition,
+    autoSyncEnabled: row.autoSyncEnabled,
+    lastSyncAt: row.lastSyncAt,
   };
 }
 
