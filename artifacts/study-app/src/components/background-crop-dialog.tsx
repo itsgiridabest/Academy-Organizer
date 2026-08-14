@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Crop, RotateCcw, Loader2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Crop, RotateCcw, Loader2, AlertTriangle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -35,7 +35,7 @@ export function BackgroundCropDialog({
 }: BackgroundCropDialogProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
-  const [viewport, setViewport] = useState({ w: 0, h: 0 });
+  const [error, setError] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
   const dragRef = useRef<{
@@ -51,60 +51,44 @@ export function BackgroundCropDialog({
     if (!open || !imageUrl) return;
     setZoom(1);
     setPan({ x: 0, y: 0 });
+    setError(false);
     setImage(null);
 
     const img = new Image();
-    img.onload = () => setImage(img);
-    img.onerror = () => setImage(null);
+    img.onload = () => {
+      setError(false);
+      setImage(img);
+    };
+    img.onerror = () => {
+      setError(true);
+      setImage(null);
+    };
     img.src = imageUrl;
   }, [open, imageUrl]);
 
-  // Measure the crop viewport (and again whenever the dialog resizes).
-  useEffect(() => {
-    if (!open) return;
+  const viewportSize = () => {
     const el = viewportRef.current;
-    if (!el) return;
+    if (!el) return { w: 0, h: 0 };
+    return { w: el.clientWidth, h: el.clientHeight };
+  };
 
-    const measure = () => {
-      // Use layout size (not getBoundingClientRect) so the open/close
-      // transform animation doesn't skew the measured viewport.
-      setViewport({ w: el.clientWidth, h: el.clientHeight });
+  // Clamp pan so the image always covers the viewport (no gaps at the edges).
+  const clampPan = (p: { x: number; y: number }, z: number) => {
+    if (!image) return p;
+    const { w: vw, h: vh } = viewportSize();
+    if (!vw || !vh) return p;
+    const iw = image.naturalWidth;
+    const ih = image.naturalHeight;
+    const cover = Math.max(vw / iw, vh / ih);
+    const s = cover * z;
+    return {
+      x: clamp(p.x, -(iw * s - vw) / 2, (iw * s - vw) / 2),
+      y: clamp(p.y, -(ih * s - vh) / 2, (ih * s - vh) / 2),
     };
-    measure();
-
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [open]);
-
-  const iw = image?.naturalWidth ?? 1;
-  const ih = image?.naturalHeight ?? 1;
-  const vw = viewport.w || 1;
-  const vh = viewport.h || 1;
-
-  // Cover the viewport at zoom = 1, then scale/pan from there.
-  const baseScale = Math.max(vw / iw, vh / ih);
-  const scale = baseScale * zoom;
-  const displayW = iw * scale;
-  const displayH = ih * scale;
-
-  const clampPan = useCallback(
-    (p: { x: number; y: number }, z: number) => {
-      const s = baseScale * z;
-      return {
-        x: clamp(p.x, -(iw * s - vw) / 2, (iw * s - vw) / 2),
-        y: clamp(p.y, -(ih * s - vh) / 2, (ih * s - vh) / 2),
-      };
-    },
-    [baseScale, iw, ih, vw, vh],
-  );
-
-  const clampedPan = clampPan(pan, zoom);
-  const imgLeft = vw / 2 - displayW / 2 + clampedPan.x;
-  const imgTop = vh / 2 - displayH / 2 + clampedPan.y;
+  };
 
   const handleZoomChange = (value: number[]) => {
-    const nextZoom = clamp(value[0] ?? 1, MIN_ZOOM, MAX_ZOOM);
+    const nextZoom = clamp(value[0] ?? MIN_ZOOM, MIN_ZOOM, MAX_ZOOM);
     setZoom(nextZoom);
     setPan((prev) => clampPan(prev, nextZoom));
   };
@@ -145,24 +129,35 @@ export function BackgroundCropDialog({
   const handleConfirm = () => {
     if (!image) return;
 
-    const s = baseScale * zoom;
-    const left = vw / 2 - (iw * s) / 2 + clampedPan.x;
-    const top = vh / 2 - (ih * s) / 2 + clampedPan.y;
+    const { w: vw, h: vh } = viewportSize();
+    if (!vw || !vh) {
+      // Viewport not measurable — save the original image unchanged.
+      onConfirm(imageUrl);
+      return;
+    }
+
+    const iw = image.naturalWidth;
+    const ih = image.naturalHeight;
+    const cover = Math.max(vw / iw, vh / ih);
+    const s = cover * zoom;
 
     // Map the visible viewport back into the source image's coordinates.
-    const srcX = clamp(-left / s, 0, iw);
-    const srcY = clamp(-top / s, 0, ih);
+    const srcX = clamp(iw / 2 - vw / (2 * s) - pan.x / s, 0, iw);
+    const srcY = clamp(ih / 2 - vh / (2 * s) - pan.y / s, 0, ih);
     const srcW = clamp(vw / s, 1, iw - srcX);
     const srcH = clamp(vh / s, 1, ih - srcY);
 
-    const outW = Math.min(Math.round(vw), MAX_EXPORT_WIDTH);
+    const outW = Math.max(1, Math.min(Math.round(vw), MAX_EXPORT_WIDTH));
     const outH = Math.max(1, Math.round(outW * (srcH / srcW)));
 
     const canvas = document.createElement("canvas");
     canvas.width = outW;
     canvas.height = outH;
     const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+    if (!ctx) {
+      onConfirm(imageUrl);
+      return;
+    }
 
     ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(0, 0, outW, outH);
@@ -194,21 +189,28 @@ export function BackgroundCropDialog({
             onPointerCancel={handlePointerUp}
             className="relative h-64 sm:h-72 w-full overflow-hidden rounded-lg border border-border/60 bg-black/60 touch-none select-none cursor-move"
           >
-            {!image ? (
+            {!image && !error && (
               <div className="absolute inset-0 flex items-center justify-center">
                 <Loader2 className="h-6 w-6 text-white/70 animate-spin" />
               </div>
-            ) : (
+            )}
+            {error && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center">
+                <AlertTriangle className="h-6 w-6 text-amber-400" />
+                <p className="text-sm text-white/80">
+                  This image can&apos;t be previewed here. Try a JPEG or PNG
+                  file instead.
+                </p>
+              </div>
+            )}
+            {image && (
               <img
                 src={imageUrl}
                 alt=""
                 draggable={false}
-                className="absolute max-w-none"
+                className="absolute inset-0 h-full w-full object-cover"
                 style={{
-                  width: displayW,
-                  height: displayH,
-                  left: imgLeft,
-                  top: imgTop,
+                  transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
                   userSelect: "none",
                 }}
               />
