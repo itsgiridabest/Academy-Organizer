@@ -581,6 +581,19 @@ paths:
                 items:
                   $ref: "#/components/schemas/SubjectStudyStat"
 
+  /canvas/test-analytics:
+    get:
+      operationId: getCanvasTestAnalytics
+      tags: [dashboard]
+      summary: Get Canvas quiz and graded test analytics
+      responses:
+        "200":
+          description: Canvas test analytics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CanvasTestAnalytics"
+
   # ── Settings ───────────────────────────────────────────────────────────────
   /settings:
     get:
@@ -1043,6 +1056,69 @@ components:
         totalMinutes:
           type: integer
       required: [subjectId, subjectName, color, totalMinutes]
+
+    CanvasTestAnalytics:
+      type: object
+      properties:
+        configured:
+          type: boolean
+        syncedAt:
+          type: string
+          format: date-time
+          nullable: true
+        courses:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+              color:
+                type: string
+              testCount:
+                type: integer
+            required: [id, name, color, testCount]
+        tests:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              title:
+                type: string
+              courseId:
+                type: integer
+              courseName:
+                type: string
+              courseColor:
+                type: string
+              source:
+                type: string
+                enum: [quiz, assignment]
+              score:
+                type: number
+              pointsPossible:
+                type: number
+              percentage:
+                type: number
+              submittedAt:
+                type: string
+                format: date-time
+                nullable: true
+              dueAt:
+                type: string
+                format: date-time
+                nullable: true
+              late:
+                type: boolean
+              attempts:
+                type: integer
+            required: [id, title, courseId, courseName, courseColor, source, score, pointsPossible, percentage, submittedAt, dueAt, late, attempts]
+        
+      required: [configured, syncedAt, courses, tests]
 
     Settings:
       type: object

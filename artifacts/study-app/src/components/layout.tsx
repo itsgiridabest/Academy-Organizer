@@ -3,7 +3,7 @@ import { Link, useLocation } from "wouter";
 import {
   BookOpen, CheckSquare, BrainCircuit, LayoutDashboard,
   Library, FileText, History, Timer, Calculator, Feather,
-  Moon, Sun, Settings, Menu, X, Trophy,
+  Moon, Sun, Settings, Menu, X, Trophy, ClipboardCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
@@ -21,6 +21,7 @@ const NAV_SECTIONS = [
     items: [
       { href: "/", label: "Dashboard", icon: LayoutDashboard },
       { href: "/records", label: "Personal Records", icon: Trophy },
+      { href: "/test-analytics", label: "Test Analytics", icon: ClipboardCheck },
     ],
   },
   {

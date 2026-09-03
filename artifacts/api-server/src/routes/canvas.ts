@@ -38,6 +38,35 @@ interface CanvasAssignment {
   points_possible?: number;
   course_id?: number;
   submission_types?: string[];
+  submission?: CanvasSubmission | null;
+}
+
+interface CanvasSubmission {
+  score?: number | null;
+  grade?: string | null;
+  submitted_at?: string | null;
+  late?: boolean;
+  attempt?: number | null;
+}
+
+interface CanvasQuiz {
+  id: number;
+  title: string;
+  html_url?: string;
+  due_at?: string | null;
+  points_possible?: number | null;
+  course_id?: number;
+}
+
+interface CanvasQuizSubmission {
+  id?: number;
+  quiz_id?: number;
+  score?: number | null;
+  kept_score?: number | null;
+  submitted_at?: string | null;
+  finished_at?: string | null;
+  attempt?: number | null;
+  workflow_state?: string;
 }
 
 async function canvasFetch(
@@ -208,6 +237,151 @@ router.post("/canvas/sync", async (req, res) => {
     subjectsUpdated,
     assignmentsCreated,
     assignmentsSkipped,
+  });
+});
+
+router.get("/canvas/test-analytics", async (_req, res) => {
+  const [settings] = await db.select().from(settingsTable).where(eq(settingsTable.id, 1));
+  if (!settings?.canvasUrl || !settings.canvasToken) {
+    return res.json({
+      configured: false,
+      syncedAt: null,
+      courses: [],
+      tests: [],
+    });
+  }
+
+  const canvasUrl = settings.canvasUrl.trim();
+  const canvasToken = settings.canvasToken.trim();
+  const courses = await fetchAllPages(
+    canvasUrl,
+    canvasToken,
+    "courses?enrollment_state=active&per_page=50",
+  ) as CanvasCourse[];
+
+  const tests: Array<{
+    id: string;
+    title: string;
+    courseId: number;
+    courseName: string;
+    courseColor: string;
+    source: "quiz" | "assignment";
+    score: number;
+    pointsPossible: number;
+    percentage: number;
+    submittedAt: string | null;
+    dueAt: string | null;
+    late: boolean;
+    attempts: number;
+  }> = [];
+  const courseResults: Array<{ id: number; name: string; color: string; testCount: number }> = [];
+
+  for (let i = 0; i < courses.length; i++) {
+    const course = courses[i];
+    if (!course.name) continue;
+    const color = COLORS[i % COLORS.length];
+    let courseTestCount = 0;
+
+    const assignments = await fetchAllPages(
+      canvasUrl,
+      canvasToken,
+      `courses/${course.id}/assignments?include[]=submission&per_page=50`,
+    ) as CanvasAssignment[];
+
+    for (const assignment of assignments) {
+      const submission = assignment.submission;
+      const isQuizAssignment = assignment.submission_types?.includes("online_quiz");
+      if (
+        isQuizAssignment ||
+        !submission ||
+        submission.score == null ||
+        assignment.points_possible == null ||
+        assignment.points_possible <= 0
+      ) continue;
+
+      const percentage = Math.max(0, Math.min(100, (submission.score / assignment.points_possible) * 100));
+      tests.push({
+        id: `assignment-${course.id}-${assignment.id}`,
+        title: assignment.name,
+        courseId: course.id,
+        courseName: course.name,
+        courseColor: color,
+        source: "assignment",
+        score: submission.score,
+        pointsPossible: assignment.points_possible,
+        percentage: Math.round(percentage * 10) / 10,
+        submittedAt: submission.submitted_at ?? null,
+        dueAt: assignment.due_at ?? null,
+        late: submission.late === true,
+        attempts: Math.max(1, submission.attempt ?? 1),
+      });
+      courseTestCount++;
+    }
+
+    // Quiz submissions are separate from assignment submissions in Canvas.
+    // A course may not expose quizzes to the token, so keep assignment data
+    // useful when this optional endpoint is unavailable.
+    let quizzes: CanvasQuiz[] = [];
+    try {
+      quizzes = await fetchAllPages(
+        canvasUrl,
+        canvasToken,
+        `courses/${course.id}/quizzes?per_page=50`,
+      ) as CanvasQuiz[];
+    } catch {
+      quizzes = [];
+    }
+
+    for (const quiz of quizzes) {
+      if (!quiz.title || quiz.points_possible == null || quiz.points_possible <= 0) continue;
+      let submissions: CanvasQuizSubmission[] = [];
+      try {
+        submissions = await fetchAllPages(
+          canvasUrl,
+          canvasToken,
+          `courses/${course.id}/quizzes/${quiz.id}/submissions?per_page=50`,
+        ) as CanvasQuizSubmission[];
+      } catch {
+        submissions = [];
+      }
+
+      for (const submission of submissions) {
+        const score = submission.kept_score ?? submission.score;
+        if (score == null) continue;
+        const percentage = Math.max(0, Math.min(100, (score / quiz.points_possible) * 100));
+        tests.push({
+          id: `quiz-${course.id}-${quiz.id}-${submission.id ?? submission.attempt ?? tests.length}`,
+          title: quiz.title,
+          courseId: course.id,
+          courseName: course.name,
+          courseColor: color,
+          source: "quiz",
+          score,
+          pointsPossible: quiz.points_possible,
+          percentage: Math.round(percentage * 10) / 10,
+          submittedAt: submission.finished_at ?? submission.submitted_at ?? null,
+          dueAt: quiz.due_at ?? null,
+          late: false,
+          attempts: Math.max(1, submission.attempt ?? 1),
+        });
+        courseTestCount++;
+      }
+    }
+
+    courseResults.push({ id: course.id, name: course.name, color, testCount: courseTestCount });
+  }
+
+  tests.sort((a, b) => {
+    const aTime = a.submittedAt ? new Date(a.submittedAt).getTime() : 0;
+    const bTime = b.submittedAt ? new Date(b.submittedAt).getTime() : 0;
+    return bTime - aTime;
+  });
+
+  return res.json({
+    configured: true,
+    syncedAt: new Date().toISOString(),
+    courses: courseResults,
+    tests,
   });
 });
 

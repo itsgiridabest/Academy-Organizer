@@ -20,6 +20,7 @@ import StudySessions from "@/pages/study-sessions";
 import Pomodoro from "@/pages/pomodoro";
 import GPACalculator from "@/pages/gpa";
 import RecordsPage from "@/pages/records";
+import TestAnalytics from "@/pages/test-analytics";
 import SettingsPage from "@/pages/settings";
 
 const queryClient = new QueryClient({
@@ -47,6 +48,7 @@ function Router() {
         <Route path="/pomodoro" component={Pomodoro} />
         <Route path="/gpa" component={GPACalculator} />
         <Route path="/records" component={RecordsPage} />
+        <Route path="/test-analytics" component={TestAnalytics} />
         <Route path="/settings" component={SettingsPage} />
         <Route component={NotFound} />
       </Switch>
