@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { customFetch } from "@workspace/api-client-react";
 import { Link } from "wouter";
@@ -34,6 +34,7 @@ import {
 import { format, parseISO } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
@@ -154,10 +155,15 @@ export default function TestAnalytics() {
     queryFn: ({ signal }) => customFetch<TestAnalyticsResponse>("/api/canvas/test-analytics", { signal }),
     staleTime: 5 * 60 * 1000,
   });
+  const [selectedTestId, setSelectedTestId] = useState("");
   const tests = data?.tests ?? [];
   const gradedTests = useMemo(
     () => tests.filter((test) => Number.isFinite(test.percentage)),
     [tests],
+  );
+  const selectedTest = useMemo(
+    () => gradedTests.find((test) => test.id === selectedTestId) ?? gradedTests[0] ?? null,
+    [gradedTests, selectedTestId],
   );
   const metrics = useMemo(() => {
     if (!gradedTests.length) {
@@ -296,6 +302,62 @@ export default function TestAnalytics() {
       <div className="rounded-xl border border-primary/15 bg-primary/5 px-4 py-3 text-sm text-muted-foreground">
         Showing {gradedTests.length} graded result{gradedTests.length === 1 ? "" : "s"} from {data.courses.length} active Canvas course{data.courses.length === 1 ? "" : "s"}. Canvas quizzes and graded assignments are included when your token has permission to read them.
       </div>
+
+      <Card className="border-primary/20">
+        <CardHeader>
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <CardTitle>Inspect a test</CardTitle>
+              <CardDescription>Choose an individual result to see all of its available Canvas details.</CardDescription>
+            </div>
+            <div className="w-full sm:w-80">
+              <Select value={selectedTest?.id ?? ""} onValueChange={setSelectedTestId}>
+                <SelectTrigger aria-label="Choose a test">
+                  <SelectValue placeholder="Choose a test" />
+                </SelectTrigger>
+                <SelectContent>
+                  {gradedTests.map((test) => (
+                    <SelectItem key={test.id} value={test.id}>
+                      <span className="flex max-w-[280px] items-center gap-2">
+                        <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: test.courseColor }} />
+                        <span className="truncate">{test.title} · {test.courseName}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+        </CardHeader>
+        {selectedTest && (
+          <CardContent>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="rounded-xl bg-muted/50 p-4">
+                <p className="text-xs uppercase tracking-wider text-muted-foreground">Result</p>
+                <p className={cn("mt-1 text-3xl font-bold tabular-nums", getScoreTone(selectedTest.percentage))}>{formatPercentage(selectedTest.percentage)}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{selectedTest.score} of {selectedTest.pointsPossible} points</p>
+              </div>
+              <div className="rounded-xl bg-muted/50 p-4">
+                <p className="text-xs uppercase tracking-wider text-muted-foreground">Test</p>
+                <p className="mt-2 truncate font-semibold" title={selectedTest.title}>{selectedTest.title}</p>
+                <p className="mt-1 flex items-center gap-2 text-xs text-muted-foreground"><span className="h-2 w-2 rounded-full" style={{ backgroundColor: selectedTest.courseColor }} />{selectedTest.courseName}</p>
+              </div>
+              <div className="rounded-xl bg-muted/50 p-4">
+                <p className="text-xs uppercase tracking-wider text-muted-foreground">Submission</p>
+                <p className="mt-2 font-semibold capitalize">{selectedTest.source}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{formatDate(selectedTest.submittedAt)}</p>
+              </div>
+              <div className="rounded-xl bg-muted/50 p-4">
+                <p className="text-xs uppercase tracking-wider text-muted-foreground">Attempts & timing</p>
+                <p className="mt-2 font-semibold">{selectedTest.attempts} attempt{selectedTest.attempts === 1 ? "" : "s"}</p>
+                <p className={cn("mt-1 text-xs", selectedTest.late ? "text-amber-500" : "text-muted-foreground")}>
+                  {selectedTest.late ? "Submitted late" : selectedTest.dueAt ? `Due ${formatDate(selectedTest.dueAt)}` : "No due date available"}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        )}
+      </Card>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <MetricCard title="Average score" value={formatPercentage(metrics.average)} description="Across every graded result" icon={Target} tone="primary" />
