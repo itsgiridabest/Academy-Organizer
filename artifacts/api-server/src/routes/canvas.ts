@@ -96,7 +96,10 @@ async function canvasFetch(
     throw new Error(`Canvas API error (${res.status}): ${await res.text().then(t => t.slice(0, 200))}`);
   }
 
-  const data = (await res.json()) as unknown[];
+  const body: unknown = await res.json();
+  // Quiz submission lists are wrapped in an object rather than a bare array.
+  const data = Array.isArray(body) ? body : (body as { quiz_submissions?: unknown } | null)?.quiz_submissions;
+  if (!Array.isArray(data)) throw new Error("Unexpected Canvas list response");
 
   // Parse Link header for pagination
   const linkHeader = res.headers.get("link");
@@ -347,10 +350,10 @@ router.get("/canvas/test-analytics", async (_req, res) => {
 
       for (const submission of submissions) {
         const score = submission.kept_score ?? submission.score;
-        if (score == null) continue;
+        if (score == null || submission.id == null) continue;
         const percentage = Math.max(0, Math.min(100, (score / quiz.points_possible) * 100));
         tests.push({
-          id: `quiz-${course.id}-${quiz.id}-${submission.id ?? submission.attempt ?? tests.length}`,
+          id: `quiz-${course.id}-${quiz.id}-${submission.id}`,
           title: quiz.title,
           courseId: course.id,
           courseName: course.name,
@@ -383,6 +386,65 @@ router.get("/canvas/test-analytics", async (_req, res) => {
     courses: courseResults,
     tests,
   });
+});
+
+// Fetch only the selected result's metadata. Canvas permissions and course settings
+// determine whether the submission, comments, rubric, and history are available.
+router.get(["/canvas/test-analytics/:source/:courseId/:itemId", "/canvas/test-analytics/:source/:courseId/:itemId/:submissionId"], async (req, res) => {
+  const { source, courseId, itemId, submissionId } = req.params;
+  if (typeof courseId !== "string" || typeof itemId !== "string" ||
+      !/^[1-9]\d*$/.test(courseId) || !/^[1-9]\d*$/.test(itemId) ||
+      (source !== "assignment" && source !== "quiz") ||
+      (source === "quiz" && (typeof submissionId !== "string" || !/^[1-9]\d*$/.test(submissionId))) ||
+      (source === "assignment" && submissionId)) {
+    return res.status(400).json({ error: "Invalid Canvas result identifier" });
+  }
+
+  const { canvasUrl, canvasToken } = await getCanvasCredentialsFromSettings();
+  const base = canvasUrl.replace(/\/$/, "");
+  const unavailable: string[] = [];
+  async function getDetail(path: string, label: string): Promise<Record<string, unknown> | null> {
+    const response = await fetch(`${base}/api/v1/${path}`, {
+      headers: { Authorization: `Bearer ${canvasToken}`, Accept: "application/json" },
+    });
+    if (response.status === 403 || response.status === 404) {
+      unavailable.push(`${label} is unavailable or not permitted by Canvas.`);
+      return null;
+    }
+    if (!response.ok) throw new Error(`Canvas ${label} request failed (${response.status})`);
+    const result: unknown = await response.json();
+    if (!result || typeof result !== "object" || Array.isArray(result)) {
+      throw new Error(`Unexpected Canvas ${label} response`);
+    }
+    return result as Record<string, unknown>;
+  }
+
+  let quiz: Record<string, unknown> | null = null;
+  let quizSubmission: Record<string, unknown> | null = null;
+  let assignment: Record<string, unknown> | null = null;
+  let submission: Record<string, unknown> | null = null;
+  let assignmentId: string | null = source === "assignment" ? itemId : null;
+
+  if (source === "quiz") {
+    [quiz, quizSubmission] = await Promise.all([
+      getDetail(`courses/${courseId}/quizzes/${itemId}`, "Quiz details"),
+      getDetail(`courses/${courseId}/quizzes/${itemId}/submissions/${submissionId}`, "Quiz submission"),
+    ]);
+    if (typeof quiz?.assignment_id === "number" && Number.isSafeInteger(quiz.assignment_id) && quiz.assignment_id > 0) {
+      assignmentId = String(quiz.assignment_id);
+    } else {
+      unavailable.push("No linked Canvas assignment was available for this quiz.");
+    }
+  }
+
+  if (assignmentId) {
+    [assignment, submission] = await Promise.all([
+      getDetail(`courses/${courseId}/assignments/${assignmentId}`, "Assignment details"),
+      getDetail(`courses/${courseId}/assignments/${assignmentId}/submissions/self?include[]=submission_comments&include[]=rubric_assessment&include[]=submission_history`, "Assignment submission and feedback"),
+    ]);
+  }
+
+  return res.json({ assignment, submission, quiz, quizSubmission, unavailable });
 });
 
 async function getCanvasCredentialsFromSettings(): Promise<{ canvasUrl: string; canvasToken: string }> {
